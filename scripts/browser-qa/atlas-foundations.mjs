@@ -127,13 +127,16 @@ async function foundationsAppearance(browser,origin,viewport,{open,artifact}){
  }
 }
 async function foundationsFallbacks(browser,origin,viewport,{open}){
- // Optional controller failure leaves every source-backed explanation readable.
- const failed=await open(browser,origin,viewport,'/atlas.html?zone=gut');
+ // Overview now loads the shared controller for its motion scene. Start on
+ // Sources so blocking the first import really tests the Anatomy fallback.
+ const failed=await open(browser,origin,viewport,'/atlas.html?zone=gut&tab=research');
  try{
-  await failed.page.route('**/atlas-foundations.js?*',route=>route.abort());
+  let intercepted=false;
+  await failed.page.route('**/atlas-foundations.js?*',route=>{intercepted=true;return route.abort();});
   await failed.page.locator('[data-atlas-tab="anatomy"]').click();
   const root=failed.page.locator('[data-foundation-root="gut"]');
   await failed.page.waitForFunction(()=>document.querySelector('[data-foundation-selection]')?.textContent.includes('не завантажився'));
+  assert.ok(intercepted,'blocked the first controller request on entering Anatomy');
   assert.equal(await root.locator('[data-foundation-part]:visible').count(),6);
   assert.equal(await root.locator('button:disabled').count(),6);
   for(const zone of ['shoulder','knee','spine','muscles']){
@@ -152,8 +155,9 @@ async function foundationsFallbacks(browser,origin,viewport,{open}){
   }
   assert.equal(failed.seen.pageErrors.length,0);
  }finally{await failed.context.close();}
- // Delayed import cannot enhance a detached panel or write into another zone.
- const stale=await open(browser,origin,viewport,'/atlas.html?zone=brain');
+ // Start without either interactive panel so the delayed import is fresh.
+ // It must not enhance a detached Anatomy panel or write into another zone.
+ const stale=await open(browser,origin,viewport,'/atlas.html?zone=brain&tab=research');
  try{
   let release;
   await stale.page.route('**/atlas-foundations.js?*',route=>new Promise(resolve=>{release=async()=>{await route.continue();resolve();};}));

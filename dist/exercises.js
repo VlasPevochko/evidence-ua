@@ -341,7 +341,7 @@ export function renderIndex(doc, list, state, onChange) {
   ]);
   controls.addEventListener('submit', event => event.preventDefault());
 
-  const draw = () => {
+  const draw = (reflect = true) => {
     const current = {...state, q: search.value};
     for (const [id, , , key] of fields) current[key] = controls.querySelector(`#${id}`).value;
     current.view = viewSelect.value;
@@ -354,12 +354,13 @@ export function renderIndex(doc, list, state, onChange) {
     status.textContent = found.length
       ? `Знайдено вправ: ${found.length}`
       : 'За цими умовами вправ не знайдено. Змініть пошук або фільтри.';
-    onChange?.(state);
+    if (reflect) onChange?.(state);
   };
   controls.addEventListener('input', draw);
   controls.addEventListener('change', draw);
   toolbar.addEventListener('change', draw);
-  draw();
+  // The initial list is derived from the URL. Do not rewrite it and erase learning progress.
+  draw(false);
   return el(doc, 'div', {class: 'ex-index'}, [controls, toolbar, results]);
 }
 

@@ -171,6 +171,7 @@ for (const [slug,[href,label]] of Object.entries(expectedAnatomyLinks)) {
 let changed = null;
 const state = {q: '', region: '', type: '', pattern: '', equipment: ''};
 const index = lib.renderIndex(doc, exercises, state, s => { changed = {...s}; });
+assert.equal(changed, null, 'Initial render keeps the incoming URL, including learning-route state');
 const results = () => index.querySelector('#ex-results').children;
 assert.equal(results().length, 12);
 assert(index.querySelector('#ex-count').textContent.includes('12'));

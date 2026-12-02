@@ -40,9 +40,11 @@ const shoulderContent={
  research:()=>`<div class="atlas-copy-card"><h3>Як тут з’являються докази</h3><p>Кожен завершений матеріал Атласу має розділяти висновок, рівень впевненості, практичну інтерпретацію та першоджерела. Ми не використовуємо декоративний «відсоток ефективності».</p><ul><li>Систематичні огляди та клінічні рекомендації — для широкої картини.</li><li>RCT та спостережні роботи — для конкретних питань.</li><li>Обмеження й невизначеність показуються поруч із висновком.</li></ul><p class="atlas-muted">Поки що в цьому модулі немає наведених джерел і оцінених рівнів впевненості: вони з’являться разом із перевіреними висновками.</p></div>`
 };
 
+const patellaMarkup=()=>document.getElementById('atlas-patella-template')?.innerHTML||'';
+
 const kneeContent={
  overview:()=>`<div class="atlas-copy-card"><h3>Коліно — другий модуль Атласу</h3><p>Колінний біль не є однією нозологією. У бета-модулі ми розділяємо пателофеморальний біль, меніски, зв’язки, сухожилки та остеоартроз, щоб не змішувати різні механізми, прогнози й задачі реабілітації.</p></div>${kneeTopicCards()}`,
- anatomy:()=>`<div class="atlas-copy-card"><h3>Анатомія коліна</h3><p>Колінний комплекс поєднує тибіофеморальний і пателофеморальний суглоби, меніски, зв’язки, сухожилки та м’язові групи, що керують навантаженням.</p><ul><li>Меніски беруть участь у розподілі навантаження та стабільності.</li><li>ACL є важливим елементом пасивної стабільності коліна.</li><li>Квадрицепс і м’язи задньої поверхні стегна суттєво впливають на функцію.</li></ul></div>`,
+ anatomy:()=>`<div class="atlas-copy-card"><h3>Анатомія коліна</h3><p>Колінний комплекс поєднує тибіофеморальний і пателофеморальний суглоби, меніски, зв’язки, сухожилки та м’язові групи, що керують навантаженням.</p><ul><li>Меніски беруть участь у розподілі навантаження та стабільності.</li><li>ACL є важливим елементом пасивної стабільності коліна.</li><li>Квадрицепс і м’язи задньої поверхні стегна суттєво впливають на функцію.</li></ul></div>${patellaMarkup()}`,
  symptoms:()=>`<div class="atlas-copy-card"><h3>Симптоми потребують контексту</h3><p>Передній, медіальний або латеральний біль, набряк, нестабільність і обмеження руху мають різне значення залежно від механізму появи, тривалості та функціональних вимог.</p><ul><li>Локалізація болю сама по собі не встановлює діагноз.</li><li>Після гострої травми важливі механізм, набряк, функція та стабільність.</li><li>Структурні зміни на зображеннях інтерпретують разом із симптомами.</li></ul></div>`,
  training:()=>`<div class="atlas-copy-card"><h3>Тренування коліна</h3><p>Основна ідея — не уникати руху як категорії, а керувати дозою навантаження відповідно до конкретної задачі та реакції тканин і симптомів.</p><ul><li>Прогресія може включати силу, контроль, швидкість і специфічні спортивні задачі.</li><li>Глибина руху та зовнішнє навантаження змінюються поступово.</li><li>Оцінюється не лише відчуття під час вправи, а й реакція після неї.</li></ul></div>`,
  rehab:()=>`<div class="atlas-copy-card"><h3>Реабілітація коліна</h3><p>План залежить від конкретного стану: пателофеморальний біль, травма ACL, меніск, тендинопатія та остеоартроз не повинні мати одну універсальну програму.</p><ul><li>Цілі формують від побутової функції до бігу, стрибків або спорту.</li><li>Силову роботу й функціональні задачі прогресують за переносимістю.</li><li>Повернення до активності оцінюють за функцією, а не лише календарем.</li></ul></div>`,
@@ -72,13 +74,14 @@ function topicTabs(items){return items.map(item=>`<article class="atlas-topic at
 
 // «Хребет» is a Beta navigation zone (Stage 0 in docs/SPINE_AND_PERSONAL_GUIDANCE_BACKLOG.md). Safety text is static on purpose:
 // it must never depend on a lazy module. No pain map, no causes by location, no exercises chosen from a pointed spot.
+const spineBendMarkup=()=>document.getElementById('atlas-spine-bend-template')?.innerHTML||'';
 const spineContent={
  overview:()=>`<div class="atlas-copy-card"><h3>Як читати цей модуль</h3><p>«Хребет» — навігаційна зона Атласу. Вона пояснює будову за відділами й підказує, коли слід звернутися по медичну допомогу. Вона не ставить діагнозів і не пов’язує біль у певній точці з конкретною причиною: місце болю не завжди збігається з його джерелом.</p><p class="atlas-muted">Тексти — редакційна чернетка: їх ще не переглянув лікар чи фізіотерапевт.</p></div><div class="atlas-alert"><strong>Спершу про безпеку.</strong><p>Є ознаки, за яких не слід чекати чи займатися самостійно. Перегляньте розділ <button type="button" class="atlas-link-button" data-goto-tab="symptoms">«Коли звернутися по медичну допомогу»</button>.</p></div>${topicTabs([
   {title:'Будова за відділами',copy:'Шийний, грудний, поперековий відділи, крижі та куприк: коротка довідка й схематична 3D-модель.',tab:'anatomy',tag:'Анатомія'},
   {title:'Коли звернутися по медичну допомогу',copy:'Ознаки, за яких потрібна оцінка лікаря, і як обрати фахівця.',tab:'symptoms',tag:'Безпека'},
   {title:'Пов’язана практика',copy:'Вправи з Бібліотеки вправ як освітні приклади, не як призначення.',tab:'training',tag:'Практика'}
  ])}`,
- anatomy:()=>`<div data-spine-hub class="atlas-practice"><p class="atlas-practice-status">Завантаження розділу…</p></div>`,
+ anatomy:()=>`<div data-spine-hub class="atlas-practice"><p class="atlas-practice-status">Завантаження розділу…</p></div>${spineBendMarkup()}`,
  symptoms:()=>`<div class="atlas-alert"><h3>Коли звернутися по медичну допомогу</h3><p>Більшість епізодів болю в спині не пов’язані з небезпечними станами, але є ознаки, за яких не слід чекати чи займатися самостійно. Зверніться до лікаря, а за вираженого погіршення викличте швидку допомогу:</p><ul><li>нове оніміння або слабкість у ногах чи руках, що наростає;</li><li>оніміння в ділянці промежини, нетримання або утруднення сечовипускання чи дефекації;</li><li>сильний біль після травми (падіння, удару, аварії);</li><li>біль разом із підвищеною температурою або іншими ознаками інфекції;</li><li>незрозуміла втрата ваги або онкологічне захворювання в минулому;</li><li>сильний біль, який не вщухає в спокої, посилюється вночі або швидко наростає;</li><li>біль у грудях чи утруднене дихання разом із болем у спині.</li></ul><p class="atlas-muted">Це не повний перелік і не діагностика. Матеріал — редакційна чернетка для перегляду фахівцем.</p></div><div class="atlas-copy-card"><h3>Точка болю не дорівнює джерелу болю</h3><p>Біль у спині може відчуватися не там, де його причина, а схожий біль можуть давати різні стани. Тому ця зона не пропонує вибрати точку болю й не підказує діагноз.</p></div><div class="atlas-copy-card"><h3>Як обрати фахівця</h3><p>За потреби зверніться до лікаря (сімейного, невролога, ортопеда) або до ліцензованого фізіотерапевта. Перевірте ліцензію та досвід у вашій ситуації.</p></div>`,
  training:()=>`<div class="atlas-alert"><strong>Спершу про безпеку.</strong><p>Перед будь-якими вправами перегляньте <button type="button" class="atlas-link-button" data-goto-tab="symptoms">«Коли звернутися по медичну допомогу»</button>.</p></div><div class="atlas-copy-card"><h3>Практика</h3><p>Нижче — вправи з Бібліотеки вправ як освітні приклади для цієї зони. Це не персональні призначення: вони не підбираються за місцем болю, не обіцяють результату й не замінюють оцінку фахівця. Поради до вправ — редакційна чернетка.</p><p class="atlas-muted">Вправи охоплюють рухливість грудного відділу, силове навантаження на розгиначі спини та інтегрований рух усього тулуба.</p></div><div class="atlas-practice" data-related-practice="spine"><p class="atlas-practice-status">Завантаження списку вправ…</p></div>`
 };
@@ -179,16 +182,31 @@ async function hydrateSpineHub(){
  }
 }
 
+let spineBendLoad=null;
+async function hydrateSpineBend(){
+ const root=content.querySelector('[data-atlas-spine-bend]');
+ if(!root)return;
+ try{
+  spineBendLoad??=import('./atlas-spine-bend.js?v=1');
+  const module=await spineBendLoad;
+  if(root.isConnected&&content.contains(root))module.mountSpineBend(root);
+ }catch{
+  // The static diagram and explanation are already rendered.
+  spineBendLoad=null;
+ }
+}
+
 let foundationLoad=null;
 async function hydrateFoundation(){
- const root=content.querySelector('[data-foundation-root]');
+ const root=content.querySelector('[data-foundation-root],[data-foundation-motion]');
  if(!root)return;
  const zone=selectedZone;
  try{
-  foundationLoad??=import('./atlas-foundations.js?v=1');
+  foundationLoad??=import('./atlas-foundations.js?v=2');
   const module=await foundationLoad;
   if(!root.isConnected||selectedZone!==zone||!content.contains(root))return;
-  module.mountFoundation(root);
+  if(root.hasAttribute('data-foundation-motion'))module.mountFoundationMotion(root);
+  else module.mountFoundation(root);
  }catch{
   foundationLoad=null;
   if(root.isConnected){
@@ -197,13 +215,27 @@ async function hydrateFoundation(){
   }
  }
 }
+let patellaLoad=null;
+async function hydratePatella(){
+ const root=content.querySelector('[data-atlas-patella]');
+ if(!root)return;
+ try{
+  patellaLoad??=import('./atlas-patella.js?v=1');
+  const module=await patellaLoad;
+  if(root.isConnected&&content.contains(root))module.mountPatella(root);
+ }catch{
+  // The static diagram and explanation remain available; allow a later visit to retry.
+  patellaLoad=null;
+ }
+}
+
 async function hydrateRelatedPractice(){
  const box=content.querySelector('[data-related-practice]');
  if(!box)return;
  const zone=box.dataset.relatedPractice;
  const library=()=>{const p=document.createElement('p');p.className='atlas-practice-more';const a=document.createElement('a');a.href='./exercises.html';a.textContent='Відкрити всю бібліотеку вправ →';p.append(a);return p;};
  try{
-  const {exercises,contentTypes}=await import('./exercises-data.js?v=4');
+  const {exercises,contentTypes}=await import('./exercises-data.js?v=5');
   if(!box.isConnected||selectedZone!==zone)return;
   const related=exercises.filter(item=>item.atlasZones.includes(zone));
   const heading=document.createElement('h3');heading.textContent='Пов’язані вправи з бібліотеки';
@@ -267,7 +299,9 @@ function render({user=false}={}){
  requestAnimationFrame(()=>content.classList.remove('is-changing'));
  hydrateRelatedPractice();
  hydrateSpineHub();
+ hydrateSpineBend();
  hydrateFoundation();
+ hydratePatella();
  if(user)say(`Обрано: ${meta.title}${available.length>1?` · ${tabLabel(selectedZone,selectedTab)}`:''}`);
 }
 

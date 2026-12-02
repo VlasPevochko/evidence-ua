@@ -1,4 +1,4 @@
-import {catalog,learningHref} from './platform-catalog.js?v=102';
+import {catalog,learningHref} from './platform-catalog.js?v=103';
 import {routesSignSVG,signHTML} from './home-row-signs.js?v=2';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 

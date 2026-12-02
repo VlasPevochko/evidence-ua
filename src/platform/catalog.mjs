@@ -67,6 +67,11 @@ export const learningPaths = [
     {href:'./index.html#evidence-guide-title',title:'Як читати докази'},
     {areaId:'movement',unitId:'sources'}
   ]},
+  {id:'knee',title:'Коліно: від будови до руху',preview:'Будова · Рух надколінка · Приклад рухової практики',description:'Роздивись колінний суглоб, простеж рух надколінка й відкрий добірку рухових навичок. Це не урок присідання й не програма реабілітації.',steps:[
+    {href:'./atlas.html?zone=knee&tab=anatomy#atlas-detail',title:'Коліно: будова й функція'},
+    {href:'./atlas.html?zone=knee&tab=anatomy#atlas-patella',title:'Надколінок під час згинання'},
+    {href:'./exercises.html?region=knee&type=coordination',title:'Рухові навички: приклад із бібліотеки',libraryIndex:true}
+  ]},
   {id:'structure',title:'Будова і рух',description:'Послідовність для знайомства зі структурами.',steps:[{areaId:'cell',unitId:'general'},{areaId:'muscle',unitId:'structure'},{areaId:'muscle',unitId:'contraction'}]},
   {id:'energy',title:'Клітина та енергія',description:'Перехід від органели до волокна й окремого механізму.',steps:[{areaId:'cell',unitId:'mitochondrion'},{areaId:'muscle',unitId:'fiber'},{areaId:'supplements',unitId:'atp-pcr'}]},
   {id:'evidence',title:'Харчування і читання доказів',description:'Від навчальної схеми до джерел і розбору конкретної теми.',steps:[{areaId:'nutrition',unitId:'digestion'},{areaId:'supplements',unitId:'protein'},{href:'./protein-meta.html',title:'Розбір метааналізу білка'},{href:'./index.html#evidence-guide-title',title:'Як читати докази'}]}
@@ -100,6 +105,7 @@ export function learningLocation(href){
   const step=catalog.resolveStep(path.steps[index]),target=new URL(step.href,url);
   const route=p=>p.replace(/\/index\.html$/,'/').replace(/\.html$/,'').replace(/\/$/,'')||'/';
   if(route(url.pathname)!==route(target.pathname)||url.hash!==target.hash)return null;
+  if(step.libraryIndex&&url.searchParams.has('e'))return null;
   // A lesson is a particular material, not just a page that happens to host it.
   if([...target.searchParams].some(([key,value])=>url.searchParams.get(key)!==value))return null;
   return {path,index,step};

@@ -19,6 +19,21 @@ export async function atlasFoundationsFlow(browser,origin,viewport,{open,artifac
    }
    assert.equal(await page.locator('#atlas-zone-status').innerText(),'Бета',zone+': actual educational content is beta');
    assert.deepEqual(await page.locator('[data-atlas-tab]:visible').allTextContents(),['Огляд','Анатомія','Джерела'],zone+': exactly three nonempty tabs');
+   // Both scenes expose an explicit sequence with no automatic motion.
+   const motion=page.locator('[data-foundation-motion]');
+   const next=motion.locator('[data-af-motion-button]');
+   await next.waitFor();
+   assert.ok((await next.boundingBox()).height>=44);
+   assert.equal(await motion.getAttribute('data-af-motion-stage'),'0');
+   assert.equal(await motion.locator('[data-motion-frame]:visible').count(),1);
+   await next.press('Enter');
+   assert.equal(await motion.getAttribute('data-af-motion-stage'),'1');
+   assert.match(await motion.getByRole('status').textContent(),/Крок 2 із 3/);
+   await next.press('Space');
+   assert.equal(await motion.getAttribute('data-af-motion-stage'),'2');
+   assert.equal(await motion.locator('[aria-current="step"]').count(),1);
+   await next.click();
+   assert.equal(await motion.getAttribute('data-af-motion-stage'),'0');
    await page.locator('[data-atlas-tab="anatomy"]').click();
    const root=page.locator('[data-foundation-root="'+zone+'"]');
    await root.locator('[data-foundation-choice]:not([disabled])').first().waitFor({state:'visible'});
@@ -71,6 +86,7 @@ export async function atlasFoundationsFlow(browser,origin,viewport,{open,artifac
  if(!baseline){
   await foundationsAppearance(browser,origin,viewport,{open,artifact});
   await foundationsFallbacks(browser,origin,viewport,{open});
+  await patellaFlow(browser,origin,viewport,{open,artifact});
  }
 }
 
@@ -111,13 +127,16 @@ async function foundationsAppearance(browser,origin,viewport,{open,artifact}){
  }
 }
 async function foundationsFallbacks(browser,origin,viewport,{open}){
- // Optional controller failure leaves every source-backed explanation readable.
- const failed=await open(browser,origin,viewport,'/atlas.html?zone=gut');
+ // Overview now loads the shared controller for its motion scene. Start on
+ // Sources so blocking the first import really tests the Anatomy fallback.
+ const failed=await open(browser,origin,viewport,'/atlas.html?zone=gut&tab=research');
  try{
-  await failed.page.route('**/atlas-foundations.js?*',route=>route.abort());
+  let intercepted=false;
+  await failed.page.route('**/atlas-foundations.js?*',route=>{intercepted=true;return route.abort();});
   await failed.page.locator('[data-atlas-tab="anatomy"]').click();
   const root=failed.page.locator('[data-foundation-root="gut"]');
   await failed.page.waitForFunction(()=>document.querySelector('[data-foundation-selection]')?.textContent.includes('не завантажився'));
+  assert.ok(intercepted,'blocked the first controller request on entering Anatomy');
   assert.equal(await root.locator('[data-foundation-part]:visible').count(),6);
   assert.equal(await root.locator('button:disabled').count(),6);
   for(const zone of ['shoulder','knee','spine','muscles']){
@@ -136,8 +155,9 @@ async function foundationsFallbacks(browser,origin,viewport,{open}){
   }
   assert.equal(failed.seen.pageErrors.length,0);
  }finally{await failed.context.close();}
- // Delayed import cannot enhance a detached panel or write into another zone.
- const stale=await open(browser,origin,viewport,'/atlas.html?zone=brain');
+ // Start without either interactive panel so the delayed import is fresh.
+ // It must not enhance a detached Anatomy panel or write into another zone.
+ const stale=await open(browser,origin,viewport,'/atlas.html?zone=brain&tab=research');
  try{
   let release;
   await stale.page.route('**/atlas-foundations.js?*',route=>new Promise(resolve=>{release=async()=>{await route.continue();resolve();};}));
@@ -162,4 +182,35 @@ async function foundationsFallbacks(browser,origin,viewport,{open}){
   assert.equal(await transcript.isVisible(),true);
   assert.equal(plain.seen.pageErrors.length,0);assert.equal(plain.seen.external.length,0);
  }finally{await plain.context.close();}
+}
+
+async function patellaFlow(browser,origin,viewport,{open,artifact}){
+ const {context,page,seen}=await open(browser,origin,viewport,'/atlas.html?zone=knee&tab=anatomy#atlas-detail');
+ try{
+  const scene=page.locator('[data-atlas-patella]');
+  const slider=scene.getByRole('slider',{name:'Зігни коліно на схемі'});
+  const bone=scene.locator('[data-patella-bone]');
+  await slider.waitFor();
+  assert.equal(await slider.getAttribute('aria-valuetext'),'Нога випрямлена');
+  assert((await slider.boundingBox()).height>=44);
+  const start=await bone.getAttribute('transform');
+  await slider.press('End');
+  assert.equal(await slider.getAttribute('aria-valuetext'),'Глибше згинання');
+  assert.notEqual(await bone.getAttribute('transform'),start);
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await artifact(page,viewport,'knee-patella-deep',scene);
+  await slider.press('Home');
+  assert.equal(await bone.getAttribute('transform'),start);
+  await page.locator('[data-atlas-tab="overview"]').click();
+  assert.equal(await scene.count(),0);
+  await page.locator('[data-atlas-tab="anatomy"]').click();
+  await slider.waitFor();
+  assert.equal(await slider.getAttribute('aria-valuetext'),'Нога випрямлена');
+  assert.deepEqual(seen.pageErrors,[]);
+  assert.deepEqual(seen.badResponses,[]);
+ }finally{await context.close();}
+ const fallback=await open(browser,origin,viewport,'/atlas.html?zone=knee&tab=anatomy',{contextOptions:{javaScriptEnabled:false}});
+ try{
+  assert(await fallback.page.getByRole('heading',{name:'Коліно: рух надколінка'}).isVisible());
+ }finally{await fallback.context.close();}
 }

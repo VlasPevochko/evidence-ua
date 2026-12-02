@@ -95,6 +95,27 @@ export async function shoulderRouteFlow(browser, origin, viewport, {open, artifa
     wrong.searchParams.set('e','rotatorna-manzheta-kompleks');
     await page.goto(wrong.href);
     assert.equal(await page.locator('.eua-learning-nav').count(), 0, 'Wrong exercise cannot claim route progress');
+    // Knee shares the same exact-step navigation. Its final step is a filter,
+    // not a falsely labeled knee technique video.
+    await page.goto(origin + learningHref('knee',0).slice(1));
+    const kneeNav = page.locator('.eua-learning-nav');
+    await kneeNav.waitFor();
+    assert.match(await kneeNav.innerText(), /Крок 1 із 3/);
+    await kneeNav.getByRole('link', {name:'Наступний матеріал →'}).click();
+    await page.locator('#atlas-patella [data-patella-progress]').waitFor({state:'visible'});
+    await kneeNav.waitFor();
+    assert.match(await kneeNav.innerText(), /Крок 2 із 3/);
+    assert(await kneeNav.evaluate(node=>node.nextElementSibling?.id==='atlas-patella'));
+    await kneeNav.getByRole('link', {name:'Наступний матеріал →'}).click();
+    await page.locator('#ex-filter-region').waitFor();
+    assert.equal(await page.locator('#ex-filter-region').inputValue(),'knee');
+    assert.equal(await page.locator('#ex-filter-type').inputValue(),'coordination');
+    assert.match(await kneeNav.innerText(), /Крок 3 із 3/);
+    assert.equal(await page.locator('.ex-open').count(),1);
+    assert.match(await page.locator('.ex-open').getAttribute('href'), /rukhovyi-kompleks-navychky/);
+    await kneeNav.getByRole('link', {name:'← Попередній матеріал'}).click();
+    await page.locator('#atlas-patella [data-patella-progress]').waitFor({state:'visible'});
+    assert.match(await kneeNav.innerText(), /Крок 2 із 3/);
     assert.equal(seen.external.length, 0, `No third-party requests: ${seen.external}`);
     assert.deepEqual(seen.pageErrors, []);
     assert.deepEqual(seen.badResponses, []);

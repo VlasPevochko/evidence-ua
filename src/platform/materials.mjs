@@ -165,7 +165,7 @@ export function materialContext(href){
 // Free-text library search (q) is deliberately excluded from shared URLs for privacy.
 const exerciseShareRules={
  e:new Set(['tyaha-hanteli-v-nahili','tyaha-hanteli-v-nahyli','kontrol-lopatky','rotatorna-manzheta-kompleks','kompleks-rotatornoyi-manzhety','mobilnist-plecha-lopatky','hrudy-plechovyi-poyas','progresiya-kontrolyu-lopatky','spyna-mobilnist-kompleks','sylovyi-kompleks-spyna','animal-flow-mobilnist','animal-flow-intehrovanyi-rukh','rukhovyi-kompleks-navychky','test-koordinatsiyi']),
- region:new Set(['shoulder','scapula','upper_back','elbow','chest','spine','full_body']),
+ region:new Set(['shoulder','scapula','upper_back','elbow','chest','spine','full_body','knee']),
  type:new Set(['strength','mobility','movement_control','coordination','rehab_practice','screen_or_test']),
  pattern:new Set(['horizontal_pull','scapular_control','shoulder_rotation','multiplanar_mobility','coordination_balance']),
  equipment:new Set(['dumbbell']),view:new Set(['type']),sort:new Set(['title'])

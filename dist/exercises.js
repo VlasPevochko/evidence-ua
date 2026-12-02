@@ -3,9 +3,16 @@
 import {
   exercises, contentTypes, movementPatterns, bodyRegions, equipmentLabels,
   reviewStatusLabels, claimsPendingNote
-} from './exercises-data.js?v=4';
+} from './exercises-data.js?v=5';
 
 const atlasZoneLabels = {shoulder: 'Плече', spine: 'Хребет', muscles: 'М’язова система', knee: 'Коліно', brain: 'Мозок', gut: 'ШКТ'};
+// Deeper destinations on already published pages, not evidence or treatment links.
+const anatomyDestinations = new Map([
+  ['kontrol-lopatky', {zone: 'shoulder', href: './movement.html#lesson-shoulder', text: 'Як рухається лопатка →'}],
+  ['rotatorna-manzheta-kompleks', {zone: 'shoulder', href: './atlas.html?zone=shoulder&tab=anatomy#atlas-detail', text: 'Анатомія плеча й ротаторної манжети →'}],
+  ['spyna-mobilnist-kompleks', {zone: 'spine', href: './atlas.html?zone=spine&tab=anatomy#atlas-detail', text: 'Відділи хребта в Атласі →'}]
+]);
+
 const norm = value => String(value ?? '').toLocaleLowerCase('uk').replace(/ё/g, 'е').trim();
 const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
 
@@ -73,7 +80,7 @@ export function facetOptions(list, key, labels) {
 export function filterExercises(list, {q = '', region = '', type = '', pattern = '', equipment = ''} = {}) {
   const needle = norm(q);
   return list.filter(item => {
-    if (region && !item.bodyRegions.includes(region)) return false;
+    if (region && !(region === 'knee' ? item.atlasZones?.includes(region) : item.bodyRegions.includes(region))) return false;
     if (type && item.contentType !== type) return false;
     if (pattern && !item.movementPatterns.includes(pattern)) return false;
     if (equipment && !item.equipment.includes(equipment)) return false;
@@ -207,6 +214,7 @@ function relatedBlock(doc, item) {
 }
 
 export function renderDetail(doc, item) {
+  const anatomy = anatomyDestinations.get(item.slug);
   const status = reviewStatusLabels[item.editorial.reviewStatus] || item.editorial.reviewStatus;
   const claims = item.relatedClaimIds.length
     ? el(doc, 'ul', {class: 'ex-list'}, item.relatedClaimIds.map(text => el(doc, 'li', {text})))
@@ -250,13 +258,15 @@ export function renderDetail(doc, item) {
     listSection(doc, 'ex-care', 'Коли бути обережним', 'safety', item.limitationsUk, 'Не додано.'),
     section(doc, 'ex-evidence', 'Докази', 'evidence', [claims]),
     section(doc, 'ex-explore', 'Дослідити тіло', 'facts', [
-      el(doc, 'ul', {class: 'ex-chips'}, (item.atlasZones.length ? item.atlasZones : [null]).map(zone => el(doc, 'li', {class: 'ex-chip'}, [
-        el(doc, 'a', {
-          class: 'ex-link',
+      el(doc, 'ul', {class: 'ex-chips'}, (item.atlasZones.length ? item.atlasZones : [null]).map(zone => {
+        const link = anatomy?.zone === zone ? anatomy : {
           href: zone ? `./atlas.html?zone=${encodeURIComponent(zone)}` : './atlas.html',
           text: zone ? `Атлас: ${atlasZoneLabels[zone] || zone} →` : 'Відкрити Атлас Evidence →'
-        })
-      ]))),
+        };
+        return el(doc, 'li', {class: 'ex-chip'}, [
+          el(doc, 'a', {class: 'ex-link', href: link.href, text: link.text})
+        ]);
+      })),
       el(doc, 'p', {class: 'ex-muted', text: 'Атлас показує області тіла, анатомію й навантаження. Він не ставить діагнозів.'})
     ]),
     pagerBlock(doc, item),
@@ -292,8 +302,11 @@ function card(doc, item) {
 }
 
 export function renderIndex(doc, list, state, onChange) {
+  const regionOptions = facetOptions(list, 'bodyRegions', bodyRegions);
+  // Related Atlas material is a browsing association, not a claim that the exercise targets the knee.
+  if (list.some(item => item.atlasZones?.includes('knee'))) regionOptions.push({value:'knee',label:bodyRegions.knee});
   const fields = [
-    ['ex-filter-region', 'Область тіла', facetOptions(list, 'bodyRegions', bodyRegions), 'region'],
+    ['ex-filter-region', 'Область тіла', regionOptions, 'region'],
     ['ex-filter-type', 'Тип', facetOptions(list, 'contentType', contentTypes), 'type'],
     ['ex-filter-pattern', 'Рух', facetOptions(list, 'movementPatterns', movementPatterns), 'pattern'],
     ['ex-filter-equipment', 'Обладнання', facetOptions(list, 'equipment', equipmentLabels), 'equipment']
@@ -328,7 +341,7 @@ export function renderIndex(doc, list, state, onChange) {
   ]);
   controls.addEventListener('submit', event => event.preventDefault());
 
-  const draw = () => {
+  const draw = (reflect = true) => {
     const current = {...state, q: search.value};
     for (const [id, , , key] of fields) current[key] = controls.querySelector(`#${id}`).value;
     current.view = viewSelect.value;
@@ -341,12 +354,13 @@ export function renderIndex(doc, list, state, onChange) {
     status.textContent = found.length
       ? `Знайдено вправ: ${found.length}`
       : 'За цими умовами вправ не знайдено. Змініть пошук або фільтри.';
-    onChange?.(state);
+    if (reflect) onChange?.(state);
   };
   controls.addEventListener('input', draw);
   controls.addEventListener('change', draw);
   toolbar.addEventListener('change', draw);
-  draw();
+  // The initial list is derived from the URL. Do not rewrite it and erase learning progress.
+  draw(false);
   return el(doc, 'div', {class: 'ex-index'}, [controls, toolbar, results]);
 }
 
@@ -377,6 +391,7 @@ export function mountExerciseLibrary(doc = document, win = window) {
   }
   root.replaceChildren(renderIndex(doc, exercises, state, next => {
     win.history?.replaceState?.(null, '', `./exercises.html${writeState(next)}`);
+    win.dispatchEvent?.(new Event('eua:locationchange'));
   }));
 }
 

@@ -12,6 +12,60 @@ function citation(ids,all=false){
 function lessonHTML(item){
  return '<section class="af-lesson"'+(item.claimId?' data-claim-id="'+esc(item.claimId)+'"':'')+'><h3>'+esc(item.title)+'</h3><p>'+esc(item.body)+'</p>'+(item.boundary?'<p class="af-boundary">'+esc(item.boundary)+'</p>':'')+citation(item.sourceIds)+'</section>';
 }
+const motionScenes={
+ brain:{
+  id:'synapse',title:'Сигнал у синапсі',button:'Передати сигнал',source:'SRC-000121',
+  intro:'У хімічному синапсі сигнал переходить між клітинами за допомогою речовини-посередника.',
+  phases:[['Сигнал доходить до закінчення аксона.','Імпульс запускає вивільнення нейромедіатора.'],['Медіатор виходить у синаптичну щілину.','Молекули переміщуються через вузький проміжок між клітинами.'],['Медіатор зв’язується з рецепторами.','Це змінює активність клітини, що приймає сигнал.']],
+  svg:`<path class="af-motion-shape" d="M15 34H69C106 34 131 49 131 73S106 112 69 112H15zM198 41Q220 35 244 35H305V112H244Q220 112 198 106z"/>
+  <path class="af-motion-line" d="M198 49h15v11h-15m0 8h15v11h-15m0 8h15v11h-15"/>
+  <g class="af-motion-frame" data-motion-frame="0"><path class="af-motion-accent" d="M43 73h53m-10-9 10 9-10 9"/><circle class="af-motion-line" cx="113" cy="66" r="9"/><circle class="af-motion-accent-dot" cx="112" cy="66" r="3"/></g>
+  <g class="af-motion-frame" data-motion-frame="1"><circle class="af-motion-accent-dot" cx="147" cy="54" r="4"/><circle class="af-motion-accent-dot" cx="161" cy="73" r="4"/><circle class="af-motion-accent-dot" cx="174" cy="92" r="4"/></g>
+  <g class="af-motion-frame" data-motion-frame="2"><circle class="af-motion-accent-dot" cx="197" cy="54" r="5"/><circle class="af-motion-accent-dot" cx="197" cy="73" r="5"/><circle class="af-motion-accent-dot" cx="197" cy="92" r="5"/><path class="af-motion-accent" d="M230 73h45m-10-9 10 9-10 9"/></g>`,
+  labels:['Закінчення аксона','Синаптична щілина','Рецептори'],
+  boundary:'Умовна схема хімічного синапсу. Вона не показує масштаб, час або тип відповіді клітини.'
+ },
+ gut:{
+  id:'peristalsis',title:'Перистальтична хвиля',button:'Почати хвилю',source:'SRC-000122',
+  intro:'На прикладі ділянки стравоходу: м’язи позаду харчової грудки скорочуються, а попереду розслаблюються.',
+  phases:[['Грудка потрапляє в ділянку стравоходу.','Вона ще не перемістилася далі по показаній ділянці.'],['Стінка стискається позаду грудки.','Спереду просвіт відкритий, тож грудка зміщується вперед.'],['Хвиля скорочення йде далі.','Позаду ділянка знову розслаблюється, а грудка просувається до шлунка.']],
+  svg:[['M15 45H305V105H15z',72],['M15 45H53Q74 45 94 66Q103 71 120 66Q140 45 166 45H305V105H166Q140 105 120 84Q103 79 94 84Q74 105 53 105H15z',162],['M15 45H142Q166 45 185 66Q196 71 209 66Q231 45 254 45H305V105H254Q231 105 209 84Q196 79 185 84Q166 105 142 105H15z',251]].map(([wall,x],i)=>`<g class="af-motion-frame" data-motion-frame="${i}"><path class="af-motion-shape" d="${wall}"/><ellipse class="af-motion-accent-dot" cx="${x}" cy="75" rx="15" ry="10"/>${i?'<path class="af-motion-accent" d="M241 123h44m-9-8 9 8-9 8"/>':''}</g>`).join(''),
+  labels:['М’язова стінка','Харчова грудка','Напрямок до шлунка'],
+  boundary:'Схема показує просування, а не розщеплення їжі. Це не модель швидкості або сили скорочень.'
+ }
+};
+function motionHTML(zone,transcript=false){
+ const s=motionScenes[zone];
+ const phases='<ol class="af-motion-steps">'+s.phases.map(([name,copy])=>'<li data-af-motion-step><strong>'+esc(name)+'</strong><span>'+esc(copy)+'</span></li>').join('')+'</ol>';
+ const title='<h3>'+esc(s.title)+'</h3><p>'+esc(s.intro)+'</p>';
+ const end='<p class="af-boundary">'+esc(s.boundary)+'</p>'+citation([s.source]);
+ if(transcript)return '<section class="af-lesson">'+title+phases+end+'</section>';
+ return '<section class="af-motion" data-foundation-motion="'+s.id+'" data-af-motion-stage="0">'+title
+  +'<svg class="af-motion-diagram" viewBox="0 0 320 146" aria-hidden="true" focusable="false">'+s.svg+'</svg>'
+  +'<p class="af-motion-key">'+s.labels.map(esc).join(' · ')+'</p>'
+  +'<button type="button" data-af-motion-button data-af-motion-first="'+esc(s.button)+'" hidden>'+esc(s.button)+'</button>'
+  +'<p class="af-motion-announcement" data-af-motion-announcement role="status"></p>'+phases+end+'</section>';
+}
+export function mountFoundationMotion(root){
+ if(!root||root.dataset.foundationReady==='true')return;
+ const button=root.querySelector('[data-af-motion-button]');
+ const status=root.querySelector('[data-af-motion-announcement]');
+ const phases=[...root.querySelectorAll('[data-af-motion-step]')];
+ if(!button||phases.length!==3)return;
+ let current=0;
+ function show(announce=false){
+  root.dataset.afMotionStage=String(current);
+  for(const [i,phase] of phases.entries()){
+   if(i===current)phase.setAttribute('aria-current','step');
+   else phase.removeAttribute('aria-current');
+  }
+  button.textContent=current===0?button.dataset?.afMotionFirst||button.textContent:current===2?'Повернутися на початок':'Наступний крок';
+  if(announce&&status)status.textContent='Крок '+(current+1)+' із '+phases.length+': '+(phases[current].querySelector?.('strong')?.textContent||'');
+ }
+ button.addEventListener('click',()=>{current=(current+1)%phases.length;show(true);});
+ root.dataset.foundationReady='true'; show();button.hidden=false;
+}
+
 function brainSVG(){
  return '<svg class="af-diagram af-brain" viewBox="0 0 320 235" aria-hidden="true" focusable="false">'
  +'<path class="af-shape" data-foundation-shape="brainstem" d="M163 133 C164 152 177 167 185 180 L190 219 L172 224 L163 184 C151 175 146 159 147 142 Z"/>'
@@ -67,14 +121,14 @@ export function renderFoundation(zone,tab){
  if(!module||!foundationTabs.includes(tab))return '';
  const intro='<p class="af-editorial-note">Навчальна бета · незалежний науковий перегляд не завершено</p>';
  let body;
- if(tab==='overview')body=module.lessons.map(lessonHTML).join('')+(zone==='brain'?'<ol class="af-signal" aria-label="Умовна послідовність передавання сигналу"><li>Дендрити</li><li>Тіло клітини</li><li>Аксон</li><li>Хімічний синапс</li></ol>':'')+'<nav class="af-related" aria-label="Пов’язані матеріали"><h3>Дослідити далі</h3>'+module.related.map(r=>'<a href="'+esc(r.href)+'"><strong>'+esc(r.title)+'</strong><span>'+esc(r.copy)+'</span></a>').join('')+'</nav>';
+ if(tab==='overview')body=module.lessons.map(lessonHTML).join('')+motionHTML(zone)+(zone==='brain'?'<ol class="af-signal" aria-label="Умовна послідовність передавання сигналу"><li>Дендрити</li><li>Тіло клітини</li><li>Аксон</li><li>Хімічний синапс</li></ol>':'')+'<nav class="af-related" aria-label="Пов’язані матеріали"><h3>Дослідити далі</h3>'+module.related.map(r=>'<a href="'+esc(r.href)+'"><strong>'+esc(r.title)+'</strong><span>'+esc(r.copy)+'</span></a>').join('')+'</nav>';
  if(tab==='anatomy')body=anatomyHTML(zone,module);
  if(tab==='research')body=researchHTML(zone,module);
  return '<div class="atlas-foundation" data-foundation-zone="'+zone+'">'+intro+body+'</div>';
 }
 function transcript(zone,module){
  return '<section class="af-transcript" aria-labelledby="af-transcript-'+zone+'"><h2 id="af-transcript-'+zone+'">'+esc(module.title)+' · навчальний матеріал</h2><p>'+esc(module.summary)+'</p><p>Схеми умовні; незалежний науковий перегляд не завершено.</p>'
- +module.lessons.map(lessonHTML).join('')+'<h3>Будова й функції</h3>'+module.parts.map(p=>'<section><h4>'+esc(p.title)+'</h4><p>'+esc(p.body)+'</p>'+(p.boundary?'<p>'+esc(p.boundary)+'</p>':'')+citation(p.sourceIds)+'</section>').join('')+helperHTML(module)+researchHTML(zone,module)+'</section>';
+ +module.lessons.map(lessonHTML).join('')+motionHTML(zone,true)+'<h3>Будова й функції</h3>'+module.parts.map(p=>'<section><h4>'+esc(p.title)+'</h4><p>'+esc(p.body)+'</p>'+(p.boundary?'<p>'+esc(p.boundary)+'</p>':'')+citation(p.sourceIds)+'</section>').join('')+helperHTML(module)+researchHTML(zone,module)+'</section>';
 }
 export function renderFoundationTemplates(){
  return Object.entries(foundationModules).flatMap(([zone,module])=>foundationTabs.map(tab=>'<template id="atlas-foundation-'+zone+'-'+tab+'">'+renderFoundation(zone,tab)+'</template>')).join('')

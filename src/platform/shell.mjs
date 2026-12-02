@@ -84,6 +84,9 @@ export function mountPlatformNavigation(root=document){
     if(!position)return;
     const anchor=new URL(position.step.href,href).hash.slice(1),target=anchor?root.getElementById(anchor):root.querySelector('main');if(!target)return;
     const nav=root.createElement('nav');nav.className='eua-learning-nav';nav.setAttribute('aria-label','Поточний маршрут навчання');nav.innerHTML=learningNavigationHTML(position);
+    if(position.path.id==='knee'){
+      const note=root.createElement('small');note.textContent='Навчальна схема і загальна рухова практика. Це не демонстрація присідання та не персональна рекомендація.';nav.append(note);
+    }
     if(position.path.id==='shoulder'){
       const note=root.createElement('small');note.textContent='Приклади практики, не персональне призначення. Джерела наприкінці пояснюють модель руху; наукові твердження про вправи ще не оцінено.';nav.append(note);
     }
@@ -91,8 +94,10 @@ export function mountPlatformNavigation(root=document){
     if(anchor && target.id!=='atlas-detail')target.before(nav);else target.prepend(nav);
   };
   const previous=learningListeners.get(root);
+  if(previous)root.removeEventListener?.('atlas:state',previous);
   if(previous)for(const event of ['hashchange','popstate','eua:locationchange'])root.defaultView?.removeEventListener?.(event,previous);
   renderLearning();for(const event of ['hashchange','popstate','eua:locationchange'])root.defaultView?.addEventListener(event,renderLearning);
+  if(selected==='atlas')root.addEventListener?.('atlas:state',renderLearning);
   learningListeners.set(root,renderLearning);
 }
 if(typeof document!=='undefined')mountPlatformNavigation();

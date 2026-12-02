@@ -1,8 +1,8 @@
-import './site-header.js?v=21';
-import {findMaterials,materials} from './platform-materials.js?v=110';
-import {materialCard} from './platform-tools.js?v=110';
-import {catalog,findAreas} from './platform-catalog.js?v=102';
-import {pathCard} from './platform-learning.js?v=89';
+import './site-header.js?v=22';
+import {findMaterials,materials} from './platform-materials.js?v=111';
+import {materialCard} from './platform-tools.js?v=111';
+import {catalog,findAreas} from './platform-catalog.js?v=103';
+import {pathCard} from './platform-learning.js?v=90';
 export {pathCard};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function areaCard(area){

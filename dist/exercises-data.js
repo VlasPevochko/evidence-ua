@@ -29,6 +29,7 @@ export const bodyRegions = {
   elbow: 'Лікоть',
   chest: 'Груди',
   spine: 'Хребет і тулуб',
+  knee: 'Коліно',
   full_body: 'Усе тіло'
 };
 

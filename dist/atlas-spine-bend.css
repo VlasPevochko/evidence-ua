@@ -1,0 +1,28 @@
+/* Educational side view; shares Atlas palette and readable HTML labels. */
+.atlas-spine-bend{min-width:0;margin:0;padding:1rem 0 0;border-block-start:1px solid var(--atlas-line,currentColor);scroll-margin-top:6rem}
+.atlas-spine-bend h3{margin:.15rem 0 .45rem;line-height:1.12;font-size:clamp(1.25rem,3.1vw,1.7rem)}
+.atlas-spine-bend p{margin:.4rem 0;line-height:1.55}
+.bend-intro{max-width:49ch}
+.bend-visual{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(9rem,1fr);gap:.65rem 1rem;align-items:center;margin:.8rem 0 .65rem}
+.bend-diagram{display:block;width:100%;height:auto;max-height:18rem;background:var(--atlas-panel-2,transparent);border:1px solid var(--atlas-line,currentColor);border-radius:var(--rd-12,12px);color:var(--atlas-text,currentColor)}
+.bend-outline{fill:currentColor;fill-opacity:.09;stroke:currentColor;stroke-opacity:.56;stroke-width:1.8;stroke-linejoin:round}
+.bend-floor,.bend-guide{fill:none;stroke:currentColor;stroke-opacity:.32;stroke-width:1.5}
+.bend-guide{stroke-dasharray:3 6}
+.bend-thorax{fill:none;stroke:currentColor;stroke-width:3.5;stroke-dasharray:3 2;stroke-linecap:round}
+.bend-lumbar{fill:none;stroke:var(--atlas-amber,currentColor);stroke-width:4;stroke-linecap:round}
+.bend-pelvis{fill:var(--atlas-amber,currentColor);fill-opacity:.28;stroke:var(--atlas-amber,currentColor);stroke-width:2}
+.bend-legend{display:grid;gap:.43rem;margin:0;padding:0;list-style:none;font-size:.875rem;line-height:1.45}
+.bend-legend li{display:flex;align-items:center;gap:.54rem}
+.bend-legend i{width:.85rem;flex:none;border-top:2px dashed currentColor}
+.bend-legend li:nth-child(2) i{border-top:3px solid var(--atlas-amber,currentColor)}
+.bend-legend li:nth-child(3) i{border:2px solid var(--atlas-amber,currentColor);border-radius:50%;height:.65rem;width:.65rem}
+.bend-controls:not([hidden]){display:grid;max-width:37rem;gap:0}
+.bend-controls label,.atlas-spine-bend .bend-stage{font-weight:650}
+.bend-controls input{width:100%;min-height:44px;margin:0;accent-color:var(--atlas-amber,currentColor);cursor:ew-resize}
+.bend-controls input:focus-visible,.atlas-spine-bend a:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.atlas-spine-bend .bend-stage{margin:0;font-size:.875rem}
+.atlas-spine-bend .bend-limit{font-size:.875rem;margin-block:.65rem 0}
+.atlas-spine-bend a{display:inline-flex;align-items:center;min-height:44px;text-underline-offset:.2em;font-size:.875rem}
+.bend-links{display:flex;flex-wrap:wrap;gap:0 1.2rem}
+@media(max-width:570px){.bend-visual{grid-template-columns:minmax(0,1fr)}.bend-legend{display:flex;flex-wrap:wrap;gap:.35rem .9rem}}
+@media print{.bend-controls{display:none!important}.bend-diagram{max-height:10rem}}

@@ -733,3 +733,13 @@ for(const name of fs.readdirSync('dist').filter(n=>n.endsWith('.html')&&n!=='ind
   if(next!==old)fs.writeFileSync(file,next);
  }
 }
+
+// Knee learning route: invalidate shared consumers without rewriting the tracked authored snapshots.
+{
+ const updates={'platform-catalog.js?v=102': 'platform-catalog.js?v=103', 'platform-learning.js?v=89': 'platform-learning.js?v=90', 'platform-materials.js?v=110': 'platform-materials.js?v=111', 'platform-search.js?v=19': 'platform-search.js?v=20', 'platform-shell.js?v=114': 'platform-shell.js?v=115', 'platform-tools.js?v=110': 'platform-tools.js?v=111', 'home-feedback.js?v=110': 'home-feedback.js?v=111', 'home-spectrum.js?v=11': 'home-spectrum.js?v=12', 'directions.js?v=119': 'directions.js?v=120', 'site-header.js?v=21': 'site-header.js?v=22'};
+ for(const name of fs.readdirSync('dist').filter(n=>/\.(html|js)$/.test(n))){
+  const file='dist/'+name,old=fs.readFileSync(file,'utf8');let next=old;
+  for(const [from,to]of Object.entries(updates))next=bumpVersion(next,from,to);
+  if(next!==old)fs.writeFileSync(file,next);
+ }
+}

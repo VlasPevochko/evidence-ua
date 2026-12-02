@@ -19,6 +19,21 @@ export async function atlasFoundationsFlow(browser,origin,viewport,{open,artifac
    }
    assert.equal(await page.locator('#atlas-zone-status').innerText(),'Бета',zone+': actual educational content is beta');
    assert.deepEqual(await page.locator('[data-atlas-tab]:visible').allTextContents(),['Огляд','Анатомія','Джерела'],zone+': exactly three nonempty tabs');
+   // Both scenes expose an explicit sequence with no automatic motion.
+   const motion=page.locator('[data-foundation-motion]');
+   const next=motion.locator('[data-af-motion-button]');
+   await next.waitFor();
+   assert.ok((await next.boundingBox()).height>=44);
+   assert.equal(await motion.getAttribute('data-af-motion-stage'),'0');
+   assert.equal(await motion.locator('[data-motion-frame]:visible').count(),1);
+   await next.press('Enter');
+   assert.equal(await motion.getAttribute('data-af-motion-stage'),'1');
+   assert.match(await motion.getByRole('status').textContent(),/Крок 2 із 3/);
+   await next.press('Space');
+   assert.equal(await motion.getAttribute('data-af-motion-stage'),'2');
+   assert.equal(await motion.locator('[aria-current="step"]').count(),1);
+   await next.click();
+   assert.equal(await motion.getAttribute('data-af-motion-stage'),'0');
    await page.locator('[data-atlas-tab="anatomy"]').click();
    const root=page.locator('[data-foundation-root="'+zone+'"]');
    await root.locator('[data-foundation-choice]:not([disabled])').first().waitFor({state:'visible'});

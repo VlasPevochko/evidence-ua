@@ -12,6 +12,7 @@ export const plateSources=root=>fs.readdirSync(path.join(root,'dist')).filter(f=
 // Стилі, що слідують за палітрою (космічна за замовчуванням, зелена як варіант). Головна сторінка має власні стилі (home-*.css) і сюди не входить.
 // «src/…» — джерела, з яких збірка копіює файл у dist; решта — авторські файли в dist.
 export const CSS_TARGETS=[
+  "dist/atlas-spine-bend.css",
   'dist/platform.css','dist/atlas.css','dist/atlas-patella.css','dist/page-pine.css','dist/knee-pain-map.css','dist/shoulder-pain-map.css','dist/atlas-coordinate-map.css',
   'dist/cell-lab.css','dist/study-ui.css','dist/cell-vcard.css','dist/changes-page.css','dist/compare-page.css','dist/directions-pine.css',
   'dist/exercises.css','dist/fat-burning.css','dist/fat-burning-pine.css','dist/glossary-page.css','dist/map-page.css','dist/about-page.css','dist/mechanisms-page.css',

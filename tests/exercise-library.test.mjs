@@ -151,6 +151,23 @@ const zoneLinks = detail.find(n => n.tagName === 'a' && String(n.attrs.href).sta
 assert.deepEqual(zoneLinks.map(n => n.attrs.href), row.atlasZones.map(z => `./atlas.html?zone=${z}`), 'Links to every Atlas zone the exercise belongs to');
 assert(zoneLinks[0].textContent.startsWith('Атлас:'));
 
+// Selected author videos return to one concrete teaching destination. Other zone links stay available.
+const expectedAnatomyLinks = {
+  'kontrol-lopatky': ['./movement.html#lesson-shoulder', 'Як рухається лопатка'],
+  'rotatorna-manzheta-kompleks': ['./atlas.html?zone=shoulder&tab=anatomy#atlas-detail', 'Анатомія плеча й ротаторної манжети'],
+  'spyna-mobilnist-kompleks': ['./atlas.html?zone=spine&tab=anatomy#atlas-detail', 'Відділи хребта в Атласі']
+};
+for (const [slug,[href,label]] of Object.entries(expectedAnatomyLinks)) {
+  const exercise=lib.findExercise(exercises,slug);
+  assert.equal(exercise.media.author,'Vseslav Perekhrestenko');
+  assert.equal(exercise.editorial.reviewStatus,'video_checked');
+  assert.equal(exercise.editorial.claimReviewStatus,'not_assessed');
+  const page=lib.renderDetail(doc,exercise);
+  assert.equal(page.find(n=>n.tagName==='a' && n.attrs.href===href && n.textContent.includes(label)).length,1,slug);
+  assert.deepEqual(exercise.relatedClaimIds,[]);
+}
+
+
 let changed = null;
 const state = {q: '', region: '', type: '', pattern: '', equipment: ''};
 const index = lib.renderIndex(doc, exercises, state, s => { changed = {...s}; });
@@ -198,7 +215,7 @@ assert(cardLinks.length >= 1 && cardLinks.every(a => a.textContent.length));
 // --- Page and Atlas wiring ------------------------------------------------------
 const html = fs.readFileSync('dist/exercises.html', 'utf8');
 assert(html.includes('<html lang="uk">') && html.includes('<title>') && html.includes('id="exercise-app"'));
-assert(html.includes('src="./exercises.js?v=8"') && html.includes('href="./exercises.css?v=10"')); // v7: pine recolour of the stylesheet; v9: colours moved to palette tokens (2026-10-31)
+assert(html.includes('src="./exercises.js?v=10"') && html.includes('href="./exercises.css?v=10"')); // v7: pine recolour of the stylesheet; v9: colours moved to palette tokens (2026-10-31)
 assert(!/<iframe/i.test(html) && !/youtube/i.test(html.replace(/<noscript>[\s\S]*?<\/noscript>/g, '')), 'No YouTube resource in the static page');
 for (const file of ['dist/exercises.css', 'dist/exercises.js', 'dist/exercises-data.js']) assert(fs.existsSync(file));
 const atlasJs = fs.readFileSync('dist/atlas.js', 'utf8');
@@ -223,7 +240,7 @@ assert.equal(
   // 2026-11-03 («Довіра»: сторінка «Про проєкт», спільне застереження): tools 106, header 17, shell 110 (лише версії в query-рядках).
   // 2026-11-02 (пошук у шапці головної, T7): materials 105 (слова «сном»), tools 105, header 16, search 14 (група «Розбори»). Змінились лише версії в query-рядках.
   // 2026-11-01 (пошук за ключовими словами): каскад версій через materials.mjs (materials 104, tools 104, directions 110, home-feedback 104, shell 107, search 12, header 14). Змінились лише версії в query-рядках.
-  shellSource.replace("'./next-steps.mjs'", "'./platform-next-steps.js?v=6'").replace("'./terms.mjs'", "'./platform-terms.js?v=5'").replace("'./catalog.mjs'", "'./platform-catalog.js?v=102'").replace("'./quick-tools.mjs'", "'./platform-tools.js?v=110'").replace("'./site-header.mjs'", "'./site-header.js?v=21'"),
+  shellSource.replace("'./next-steps.mjs'", "'./platform-next-steps.js?v=6'").replace("'./terms.mjs'", "'./platform-terms.js?v=5'").replace("'./catalog.mjs'", "'./platform-catalog.js?v=103'").replace("'./quick-tools.mjs'", "'./platform-tools.js?v=111'").replace("'./site-header.mjs'", "'./site-header.js?v=22'"),
   'dist/platform-shell.js must match src/platform/shell.mjs as the platform build generates it'
 );
 assert(fs.readFileSync('dist/platform.css', 'utf8').includes('.eua-exercises-link'), 'Styles for the shared library link exist');

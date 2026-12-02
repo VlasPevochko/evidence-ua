@@ -1,3 +1,31 @@
+// Illustrative 2D coordinates, not measured angles or an assumed clinical ratio.
+export function scapulaPoseAt(percent){
+ const t=Number.isFinite(percent)?Math.max(0,Math.min(100,percent))/100:0;
+ const blade=44*t;
+ const arm=t<=.5?170*t:85+144*(t-.5);
+ const angle=-blade*Math.PI/180;
+ // Rotate the joint socket around the same point as the SVG blade.
+ const socket=[216+34*Math.cos(angle)+6*Math.sin(angle),151+34*Math.sin(angle)-6*Math.cos(angle)];
+ const stage=t<.18?'Рука вздовж тіла':t<.44?'Рука піднімається вбік':t<.59?'Рука на рівні плеча':t<.9?'Рука вище плеча':'Рука над головою';
+ return {blade,arm,socket,stage};
+}
+
+export function mountScapulaDemo(root=document){
+ const [controls,input,stage,blade,arm]=['scapula-controls','scapula-progress','scapula-stage','scapula-blade','scapula-arm'].map(id=>root.getElementById(id));
+ if(!controls||!input||!stage||!blade||!arm)return;
+ function update(){
+  const pose=scapulaPoseAt(Number(input.value));
+  const [x,y]=pose.socket.map(v=>Number(v.toFixed(2)));
+  blade.setAttribute('transform',`rotate(${Number((-pose.blade).toFixed(2))} 216 151)`);
+  arm.setAttribute('transform',`translate(${x} ${y}) rotate(${Number((-pose.arm).toFixed(2))})`);
+  input.setAttribute('aria-valuetext',pose.stage);
+  stage.textContent=pose.stage;
+ }
+ input.addEventListener('input',update);
+ update();
+ controls.hidden=false;
+}
+
 // The external load alone: a horizontal lever and a vertical gravitational force.
 export function externalMoment(massKg,distanceCm){
  if(!Number.isFinite(massKg)||!Number.isFinite(distanceCm)||massKg<0||distanceCm<0)throw new RangeError('Non-negative finite mass and distance required');
@@ -5,6 +33,7 @@ export function externalMoment(massKg,distanceCm){
 }
 
 export function mountMovementLearning(root=document){
+ mountScapulaDemo(root);
  const mass=root.getElementById('lever-mass'),distance=root.getElementById('lever-distance');
  if(mass&&distance){
   const number=new Intl.NumberFormat('uk-UA',{minimumFractionDigits:2,maximumFractionDigits:2});

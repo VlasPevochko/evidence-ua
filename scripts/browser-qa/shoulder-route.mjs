@@ -45,6 +45,25 @@ export async function shoulderRouteFlow(browser, origin, viewport, {open, artifa
         assert(geometry.detailLeft >= geometry.stageRight && Math.abs(geometry.detailTop-geometry.stageTop) < 2, 'Atlas detail stays next to the figure in the same desktop row');
       }
       if (index === 0) assert.equal(await page.locator('[data-atlas-tab="anatomy"]').getAttribute('aria-selected'), 'true');
+      if (index === 1) {
+        const diagram = page.locator('#scapula-demo');
+        const slider = diagram.getByRole('slider', {name:'Підніми руку'});
+        await slider.waitFor({state:'visible'});
+        assert((await slider.boundingBox()).height >= 44, 'Touch target for the scapula control');
+        await slider.focus();
+        assert(await slider.evaluate(node => document.activeElement === node), 'Native keyboard focus');
+        const blade = diagram.locator('#scapula-blade');
+        assert.equal(await blade.getAttribute('transform'), 'rotate(0 216 151)');
+        await slider.press('End');
+        assert.equal(await slider.getAttribute('aria-valuetext'), 'Рука над головою');
+        assert.notEqual(await blade.getAttribute('transform'), 'rotate(0 216 151)');
+        await slider.press('Home');
+        assert.equal(await blade.getAttribute('transform'), 'rotate(0 216 151)');
+        const practice = diagram.getByRole('link', {name:'Подивитися рух у вправі'});
+        assert.equal(await practice.getAttribute('href'), learningHref('shoulder',2));
+        await slider.press('End');
+        await artifact(page, viewport, 'shoulder-scapula-overhead', diagram);
+      }
       if (index === 2) assert.match(await page.locator('.ex-detail h1').innerText(), /Контроль лопатки/);
       if (index === 3) assert.match(await page.locator('.ex-detail h1').innerText(), /Комплекс для ротаторної манжети/);
       if (index === 2 || index === 3) assert.match(await page.locator('.ex-detail').innerText(), /не оцінено|не перевірено|не завершено/);

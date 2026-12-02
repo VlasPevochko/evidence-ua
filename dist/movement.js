@@ -1,5 +1,5 @@
 import {poseFor,walkStateAt} from './movement-model.js?v=83';
-import {mountMovementLearning} from './movement-learning.js?v=83';
+import {mountMovementLearning} from './movement-learning.js?v=84';
 const lessonModes={elbow:'sagittal',shoulder:'frontal',walk:'walk'};
 const cyclePercent=phase=>((phase+Math.PI/2)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)/(Math.PI*2)*100;
 

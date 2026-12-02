@@ -60,6 +60,7 @@ export const sections=[
 ["fat-burning.html#myths-title","П’ять запитань, які плутають найчастіше","Жироспалення: куди зникає жир?","section",""],
 ["mechanisms.html#mc-caffeine-title","Чому кава бадьорить: кофеїн і аденозин","Як це працює: анімовані схеми","section",""],
 ["mechanisms.html#mc-creatine-title","Чому креатин допомагає в коротких зусиллях: фосфокреатин і АТФ","Як це працює: анімовані схеми","section",""],
+["movement.html#scapula-heading","Що робить лопатка?","Підйом руки вбік","section",""],
 ["movement.html#lesson-walk","Прийняти вагу","Крокування: рух кількох суглобів","section",""],
 ["movement.html#lesson-walk","Підтримати й пропустити тіло вперед","Крокування: рух кількох суглобів","section",""],
 ["movement.html#lesson-walk","Перенести ногу вперед","Крокування: рух кількох суглобів","section",""],

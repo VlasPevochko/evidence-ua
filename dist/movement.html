@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Рух і біомеханіка — Evidence UA</title><meta name="description" content="Досліджуй рух: керована модель, фази кроку, важелі тіла, ролі м’язів і короткі завдання з поясненнями."><link rel="stylesheet" href="./platform.css?v=87" data-platform-style>
-<link rel="stylesheet" href="./page-pine.css?v=22"><link rel="stylesheet" href="./movement.css?v=87"><script type="module" src="./movement.js?v=83"></script><link rel="stylesheet" href="./learning-notes.css?v=88"><script type="module" src="./platform-glossary.js?v=84"></script><link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./page-pine.css?v=22"><link rel="stylesheet" href="./movement.css?v=88"><script type="module" src="./movement.js?v=84"></script><link rel="stylesheet" href="./learning-notes.css?v=88"><script type="module" src="./platform-glossary.js?v=84"></script><link rel="icon" href="./favicon.svg" type="image/svg+xml">
 <link rel="icon" href="./favicon.ico" sizes="48x48">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <link rel="canonical" href="https://vlaspevochko.github.io/evidence-ua/movement.html">
@@ -26,7 +26,48 @@
 <div class="view-controls"><label for="angle">Ракурс<input id="angle" type="range" min="0" max="360" value="90"></label><div class="view-buttons" aria-label="Ракурс моделі"><button type="button" data-view="180">Перед</button><button type="button" data-view="0">Спина</button><button type="button" data-view="90">Профіль</button></div></div>
 <div class="model-legend"><span><i></i> Суглоби прикладу</span><label><input id="show-labels" type="checkbox" checked> Підписи</label></div><p class="visual-note">У кроці золота — ліва нога моделі. Підсвічування показує, що спостерігати; це не вимірювання сили чи активності м’язів.</p></div>
 <div class="lesson-column"><article class="lesson-card" id="lesson-elbow" data-lesson-panel="elbow"><p class="eyebrow">01 / ОДИН СУГЛОБ</p><h2>Зігнути. Розігнути.</h2><p>При <a class="term-trigger" data-term="flexion" href="#term-flexion">згинанні</a> ліктя кут між плечем і передпліччям зменшується. При <a class="term-trigger" data-term="extension" href="#term-extension">розгинанні</a> — збільшується.</p><dl><div><dt>Де відбувається рух</dt><dd>Сагітальна площина; обертання навколо поперечної осі.</dd></div><div><dt>Які м’язи беруть участь</dt><dd>Плечовий м’яз і двоголовий м’яз плеча допомагають згинати лікоть. Триголовий м’яз плеча — розгинати.</dd></div></dl><p class="lesson-prompt">Постав анімацію на паузу й зміни ракурс. Вісь проходить через ділянку ліктя; довжина передпліччя залишається сталою.</p><a href="#model">До моделі ↑</a></article>
-<article class="lesson-card" id="lesson-shoulder" data-lesson-panel="shoulder"><p class="eyebrow">02 / РУХ УБІК</p><h2>Підняти руку.</h2><p><a class="term-trigger" data-term="abduction" href="#term-abduction">Відведення</a> віддаляє руку від середньої лінії тіла, <a class="term-trigger" data-term="adduction" href="#term-adduction">приведення</a> повертає її до неї.</p><dl><div><dt>Де відбувається рух</dt><dd>Фронтальна площина; вісь спрямована спереду назад.</dd></div><div><dt>Які м’язи беруть участь</dt><dd>Дельтоподібний і надостьовий м’язи беруть участь у відведенні плеча. У реальному підйомі руки також рухається лопатка.</dd></div></dl><p class="lesson-prompt">Обери ракурс «Перед». На схемі підсвічений плечовий суглоб. Рух лопатки окремо не змодельовано.</p><a href="#model">До моделі ↑</a></article>
+<article class="lesson-card" id="lesson-shoulder" data-lesson-panel="shoulder"><p class="eyebrow">02 / РУХ УБІК</p><h2>Підняти руку.</h2><p><a class="term-trigger" data-term="abduction" href="#term-abduction">Відведення</a> віддаляє руку від середньої лінії тіла, <a class="term-trigger" data-term="adduction" href="#term-adduction">приведення</a> повертає її до неї.</p><dl><div><dt>Де відбувається рух</dt><dd>Фронтальна площина; вісь спрямована спереду назад.</dd></div><div><dt>Які м’язи беруть участь</dt><dd>Дельтоподібний і надостьовий м’язи беруть участь у відведенні плеча. У реальному підйомі руки також рухається лопатка.</dd></div></dl><p class="lesson-prompt">Обери ракурс «Перед». На схемі підсвічений плечовий суглоб. Нижче можна окремо простежити рух лопатки.</p><a href="#model">До моделі ↑</a>
+<figure class="scapula-demo" id="scapula-demo" aria-labelledby="scapula-heading">
+  <figcaption>
+    <p class="eyebrow">ВИГЛЯД ЗІ СПИНИ</p>
+    <h3 id="scapula-heading">Що робить лопатка?</h3>
+    <p>Коли рука йде вгору, лопатка теж обертається: її нижній кут зміщується вбік, а суглобова западина повертається вгору.</p>
+  </figcaption>
+  <svg class="scapula-illustration" viewBox="0 -22 400 354" role="img" aria-labelledby="scapula-svg-title scapula-svg-desc">
+    <title id="scapula-svg-title">Права лопатка та плечова кістка під час підйому руки</title>
+    <desc id="scapula-svg-desc">Вигляд зі спини. Умовний контур грудної клітки лишається на місці; лопатка повертається, а плечова кістка підіймається, залишаючись з’єднаною з нею.</desc>
+    <defs>
+      <pattern id="scapula-grid" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="currentColor" opacity=".24"/></pattern>
+    </defs>
+    <rect y="-22" width="400" height="354" fill="url(#scapula-grid)"/>
+    <g class="scapula-torso">
+      <path d="M105 310c5-27 5-48-1-72-6-22-19-43-22-73-2-23 8-36 28-44l41-15 6-19c-12-10-18-25-17-44 2-19 13-31 31-31 17 0 28 13 30 32 1 18-5 33-16 44l6 18 45 16c19 7 29 22 27 44-2 25-17 54-21 75-5 23-4 44 1 69"/>
+      <path d="M170 101v188M117 171q54-35 108 0m-110 17q56-34 113 0m-112 17q55-31 111 0m-108 17q52-28 105 0m-102 16q50-26 99 0m-94 16q45-23 90 0" class="scapula-ribs"/>
+      <path d="M103 142q27-14 48 11l-12 31-15 23q-15-34-21-65Z" class="scapula-ribs"/>
+    </g>
+    <path class="scapula-arc" d="M278 252Q343 217 357 149T319 54" />
+    <g class="scapula-blade" id="scapula-blade" transform="rotate(0 216 151)">
+      <path d="M195 143c13 4 25-2 37-9 7-4 15-6 22 0l-4 11-12 9-10 20-24 40c-5-9-4-22-7-36-3-12-5-25-2-35Z"/>
+      <path d="M196 153q20 4 39-10l10-3" class="scapula-bone-detail"/>
+      <circle cx="204" cy="210" r="3.5" class="scapula-tip"/>
+    </g>
+    <g class="scapula-arm" id="scapula-arm" transform="translate(250 145) rotate(0)">
+      <path d="M4 84 12 125q1 5 5 5 4-1 3-6L13 83" class="scapula-forearm"/>
+      <path d="M-8 2c-2-9 5-13 11-11 9 2 12 8 9 16l-2 15 6 48c3 9-2 14-8 14S-1 79 1 72L-3 23Z"/>
+      <path d="M5 24 9 65" class="scapula-bone-detail"/>
+    </g>
+  </svg>
+  <ul class="scapula-key" aria-label="Позначення на схемі"><li>Лопатка</li><li>Плечова кістка</li></ul>
+  <div class="scapula-controls" id="scapula-controls" hidden>
+    <label for="scapula-progress">Підніми руку</label>
+    <input id="scapula-progress" type="range" min="0" max="100" value="0" aria-describedby="scapula-note">
+    <p class="scapula-stage" id="scapula-stage">Рука вздовж тіла</p>
+  </div>
+  <noscript><p class="scapula-fallback">На схемі початкове положення. Під час підйому руки позначений крапкою нижній кут лопатки зміщується вбік.</p></noscript>
+  <p class="visual-note" id="scapula-note">Це спрощена 2D-схема, а не вимір амплітуди, еталон техніки чи діагностичний тест.</p>
+  <p class="scapula-source"><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2841046/">Першоджерело: рух лопатки під час підйому й опускання руки ↗</a></p>
+  <a class="scapula-practice" href="./exercises.html?e=kontrol-lopatky&amp;path=shoulder&amp;lesson=2">Подивитися рух у вправі <span aria-hidden="true">↗</span></a>
+</figure></article>
 <article class="lesson-card" id="lesson-walk" data-lesson-panel="walk"><p class="eyebrow">03 / УЗГОДЖЕННЯ РУХІВ</p><h2>Один цикл.<br>Кілька завдань.</h2><p>Цикл ходи — від контакту ноги з опорою до її наступного контакту. У ньому чергуються опора й перенесення; рухи кульшового, колінного та гомілковостопного суглобів узгоджені.</p><div class="walk-explanation" aria-live="off">
 <div data-walk-panel="contact"><span class="phase-tag">01 / ПОЧАТОК ОПОРИ</span><h3>Прийняти вагу.</h3><p>Стопа зустрічається з опорою. Розгиначі коліна й стегна допомагають підтримувати тіло та керувати рухом.</p></div>
 <div data-walk-panel="support"><span class="phase-tag">02 / ОПОРА</span><h3>Підтримати й пропустити тіло вперед.</h3><p>Тіло рухається відносно опорної ноги. М’язи не лише змінюють положення суглобів: вони також беруть участь у підтримці тіла.</p></div>

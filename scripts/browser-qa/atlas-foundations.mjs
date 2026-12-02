@@ -71,6 +71,7 @@ export async function atlasFoundationsFlow(browser,origin,viewport,{open,artifac
  if(!baseline){
   await foundationsAppearance(browser,origin,viewport,{open,artifact});
   await foundationsFallbacks(browser,origin,viewport,{open});
+  await patellaFlow(browser,origin,viewport,{open,artifact});
  }
 }
 
@@ -162,4 +163,35 @@ async function foundationsFallbacks(browser,origin,viewport,{open}){
   assert.equal(await transcript.isVisible(),true);
   assert.equal(plain.seen.pageErrors.length,0);assert.equal(plain.seen.external.length,0);
  }finally{await plain.context.close();}
+}
+
+async function patellaFlow(browser,origin,viewport,{open,artifact}){
+ const {context,page,seen}=await open(browser,origin,viewport,'/atlas.html?zone=knee&tab=anatomy#atlas-detail');
+ try{
+  const scene=page.locator('[data-atlas-patella]');
+  const slider=scene.getByRole('slider',{name:'Зігни коліно на схемі'});
+  const bone=scene.locator('[data-patella-bone]');
+  await slider.waitFor();
+  assert.equal(await slider.getAttribute('aria-valuetext'),'Нога випрямлена');
+  assert((await slider.boundingBox()).height>=44);
+  const start=await bone.getAttribute('transform');
+  await slider.press('End');
+  assert.equal(await slider.getAttribute('aria-valuetext'),'Глибше згинання');
+  assert.notEqual(await bone.getAttribute('transform'),start);
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await artifact(page,viewport,'knee-patella-deep',scene);
+  await slider.press('Home');
+  assert.equal(await bone.getAttribute('transform'),start);
+  await page.locator('[data-atlas-tab="overview"]').click();
+  assert.equal(await scene.count(),0);
+  await page.locator('[data-atlas-tab="anatomy"]').click();
+  await slider.waitFor();
+  assert.equal(await slider.getAttribute('aria-valuetext'),'Нога випрямлена');
+  assert.deepEqual(seen.pageErrors,[]);
+  assert.deepEqual(seen.badResponses,[]);
+ }finally{await context.close();}
+ const fallback=await open(browser,origin,viewport,'/atlas.html?zone=knee&tab=anatomy',{contextOptions:{javaScriptEnabled:false}});
+ try{
+  assert(await fallback.page.getByRole('heading',{name:'Коліно: рух надколінка'}).isVisible());
+ }finally{await fallback.context.close();}
 }

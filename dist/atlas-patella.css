@@ -1,0 +1,26 @@
+/* Knee anatomy scene: one isolated, directly manipulated sagittal illustration. */
+.atlas-patella{min-width:0;margin:0;padding:1rem 0 0;border-block-start:1px solid var(--atlas-line,currentColor);scroll-margin-top:6rem}
+.atlas-patella h3{margin:.18rem 0 .4rem;line-height:1.12;font-size:clamp(1.25rem,3.1vw,1.7rem)}
+.atlas-patella p{margin:.3rem 0;line-height:1.55}
+.atlas-patella-intro{max-width:48ch}
+.patella-visual{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(8rem,1fr);gap:.55rem 1rem;align-items:center;margin:.9rem 0 .5rem}
+.patella-diagram{display:block;width:100%;height:auto;max-height:17.5rem;background:var(--atlas-panel-2,transparent);border:1px solid var(--atlas-line,currentColor);border-radius:var(--rd-12,12px);color:var(--atlas-text,currentColor)}
+.patella-femur,.patella-tibia{fill:currentColor;fill-opacity:.15;stroke:currentColor;stroke-opacity:.75;stroke-width:2;stroke-linejoin:round}
+.patella-tibia{fill-opacity:.07;stroke-dasharray:4 2}
+.patella-bone{fill:var(--atlas-amber,currentColor);fill-opacity:.9;stroke:var(--atlas-amber,currentColor);stroke-width:2}
+.patella-track{fill:none;stroke:var(--atlas-amber,currentColor);stroke-opacity:.7;stroke-width:1.5;stroke-dasharray:2 4}
+.patella-attachment{fill:none;stroke:currentColor;stroke-width:3;stroke-opacity:.55;stroke-linecap:round}
+.patella-legend{display:grid;gap:.4rem;margin:0;padding:0;list-style:none;font-size:.875rem;line-height:1.45}
+.patella-legend li{display:flex;align-items:center;gap:.55rem}
+.patella-legend i{flex:none;width:.65rem;height:.65rem;border:2px solid currentColor}
+.patella-legend li:first-child i{background:var(--atlas-amber,currentColor);border-color:var(--atlas-amber,currentColor);border-radius:50%}
+.patella-legend li:last-child i{border-style:dashed}
+.patella-controls:not([hidden]){display:grid;max-width:37rem;gap:0}
+.patella-controls label{font-weight:650}
+.patella-controls input{width:100%;min-height:44px;margin:0;accent-color:var(--atlas-amber,currentColor);cursor:ew-resize}
+.patella-controls input:focus-visible,.atlas-patella a:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.atlas-patella .patella-stage{margin:0;color:inherit;font-size:.875rem;font-weight:650}
+.atlas-patella .patella-limit{font-size:.875rem;margin-block:.65rem 0}
+.atlas-patella a{display:inline-flex;align-items:center;min-height:44px;text-underline-offset:.2em;font-size:.875rem}
+@media(max-width:570px){.patella-visual{grid-template-columns:minmax(0,1fr)}.patella-legend{display:flex;flex-wrap:wrap;gap:.35rem .85rem}}
+@media print{.patella-controls{display:none!important}.patella-diagram{max-height:10rem}}

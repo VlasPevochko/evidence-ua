@@ -7,3 +7,31 @@
 @media(max-width:900px){.lever-workspace,.team-workspace{grid-template-columns:minmax(0,1fr)}.team-visual svg{max-height:290px}.lever-visual svg{max-height:280px}.question-grid{grid-template-columns:minmax(0,1fr)}.question-grid summary{min-height:0}.question-grid summary span{display:inline;margin-right:9px}.role-explanation{min-height:0}.concept-strip{gap:8px}}
 @media(max-width:600px){.module-chapters{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:26px}.module-chapters a{font-size:10px;padding:10px;gap:8px;min-height:52px}.discovery-section{margin-top:46px;padding-top:28px}.section-heading{margin-bottom:22px}.section-heading h2{font-size:35px}.section-heading>p:not(.eyebrow){font-size:13px}.lever-workspace,.team-workspace{gap:14px}.lever-visual,.team-visual{padding:18px 12px;border-radius:var(--rd-17,17px)}.lever-controls{padding:22px 20px;border-radius:var(--rd-17,17px)}.moment-result p{font-size:49px}.concept-strip{grid-template-columns:minmax(0,1fr);margin-top:14px;gap:0}.concept-strip p{padding-left:14px}.role-buttons button{font-size:10px;padding:10px;gap:6px}.role-explanation{padding:22px 20px}.model-legend{font-size:10px}.question-grid details{padding:0 17px}.question-grid summary{font-size:13px}.lesson-card>a+a{margin-left:0;display:flex}.svg-label{font-size:12px}}
 body[data-platform-area=movement]>.eua-platform-nav,body[data-platform-area=sleep]>.eua-platform-nav{padding:0 15px}.eua-platform-nav>.eua-module-menu{width:100%;border:0;background:transparent;margin:0}.eua-platform-nav>.eua-module-menu>summary{min-height:44px;padding:12px 0;font-size:11px;color:var(--c-b5cbc8,#b5cbc8)}.eua-module-menu-content{padding:4px 0 16px}.eua-module-menu-content>.eua-catalog-link{display:inline-flex;align-items:center;min-height:44px}.eua-module-menu-content>details{margin:7px 0 15px}
+
+/* A posterior teaching diagram, not a second set of controls for the main model. */
+.scapula-demo{margin:1.4rem 0 0;padding:1.15rem 0 0;border-block-start:1px solid var(--border);min-inline-size:0}
+.scapula-demo figcaption .eyebrow{margin:0 0 .35rem}
+.scapula-demo h3{margin:0 0 .45rem;font-size:clamp(1.25rem,3vw,1.65rem);line-height:1.12}
+.scapula-demo figcaption p:last-child{margin:0 0 .8rem}
+.scapula-illustration{display:block;inline-size:100%;block-size:auto;max-block-size:24rem;color:var(--muted);border:1px solid var(--border);border-radius:var(--rd-12,12px)}
+.scapula-torso{fill:var(--muted);fill-opacity:.08;stroke:var(--muted);stroke-opacity:.55;stroke-width:2}
+.scapula-ribs{fill:none;stroke-opacity:.27;stroke-linecap:round}
+.scapula-arc{fill:none;stroke:currentColor;stroke-width:1.5;stroke-opacity:.38;stroke-dasharray:4 7;stroke-linecap:round}
+.scapula-blade{fill:var(--gold);fill-opacity:.36;stroke:var(--gold);stroke-width:2.4;stroke-linejoin:round}
+.scapula-tip{fill:var(--gold);fill-opacity:1;stroke:none}
+.scapula-arm{fill:var(--muted);fill-opacity:.44;stroke:var(--muted);stroke-width:2.4;stroke-linejoin:round}
+.scapula-forearm{fill-opacity:.19;stroke-opacity:.55}
+.scapula-bone-detail{fill:none;stroke-width:1.5;stroke-opacity:.8;stroke-linecap:round}
+.scapula-key{display:flex;flex-wrap:wrap;gap:.25rem 1rem;margin:.65rem 0;padding:0;list-style:none;color:var(--muted);font-size:.85em}
+.scapula-key li{display:flex;align-items:center;gap:.42rem}
+.scapula-key li::before{content:"";inline-size:.65em;block-size:.65em;border:2px solid var(--gold);background:var(--gold);border-radius:50%}
+.scapula-key li+li::before{background:none;border-color:var(--muted);border-radius:2px}
+.scapula-controls:not([hidden]){display:grid;grid-template-columns:1fr;gap:0;margin:1rem 0 .65rem}
+.scapula-controls label{color:var(--text);font-weight:650}
+.scapula-controls input{inline-size:100%;min-block-size:44px;margin:0;accent-color:var(--gold);cursor:ew-resize}
+.scapula-controls input:focus-visible,.scapula-demo a:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.scapula-demo .scapula-stage{margin:0;color:var(--gold);font-size:.9em}
+.scapula-demo .scapula-source{margin:.55rem 0;font-size:.82em}
+.scapula-demo .scapula-source a{color:var(--muted);text-underline-offset:.2em}
+.scapula-demo .scapula-practice{display:inline-flex;align-items:center;gap:.5em;min-block-size:44px;text-underline-offset:.24em}
+@media print{.scapula-controls{display:none!important}.scapula-illustration{max-block-size:12rem}}

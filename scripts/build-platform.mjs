@@ -102,7 +102,7 @@ for(const file of fs.readdirSync('dist').filter(f=>f.endsWith('.html'))){
 }
 // The two learning pages use the existing static delivery and shared catalog.
 fs.writeFileSync('dist/movement-model.js',fs.readFileSync('src/movement/model.mjs','utf8'));
-fs.writeFileSync('dist/movement.js',fs.readFileSync('src/movement/page.mjs','utf8').replace("'./model.mjs'","'./movement-model.js?v=83'").replace("'./learning.mjs'","'./movement-learning.js?v=83'"));
+fs.writeFileSync('dist/movement.js',fs.readFileSync('src/movement/page.mjs','utf8').replace("'./model.mjs'","'./movement-model.js?v=83'").replace("'./learning.mjs'","'./movement-learning.js?v=84'"));
 fs.writeFileSync('dist/movement-learning.js',fs.readFileSync('src/movement/learning.mjs','utf8'));
 // Схема ночі (2026-11-09, рішення власника 35): модуль даних доставляється окремим файлом, sleep.js підключає його з версією (при зміні модуля піднімайте ?v= тут).
 fs.writeFileSync('dist/sleep-night.js',fs.readFileSync('src/sleep/night.mjs','utf8'));

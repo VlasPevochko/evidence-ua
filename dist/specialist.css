@@ -2,14 +2,14 @@
 :root{color-scheme:dark;--paper:#1b191a;--ink:#f4eee8;--mute:#c6bcb7;--accent:#ffc49e;--rule:#504745;--measure:1110px;--gutter:clamp(1.15rem,5vw,4rem)}
 .wrap,.wrap *,.wrap *:before,.wrap *:after{box-sizing:border-box}
 html{scroll-padding-top:1rem}
-body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.55 system-ui,sans-serif}
+body[data-platform-area="specialist"]{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.55 system-ui,sans-serif}
 .wrap{width:min(var(--measure),100%);margin:auto;padding-inline:var(--gutter)}
 .wrap :is(h1,h2,h3,p,figure,dl,dd){margin:0}
 a{color:inherit}
 a:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
 .wrap img{width:100%;display:block;height:auto}
 .kicker{color:var(--accent);font-size:.86rem;font-weight:620;letter-spacing:.07em}
-.wrap :is(h1,h2,h3){font-family:Georgia,"Times New Roman",serif;font-weight:normal;letter-spacing:-.035em;line-height:1.05}
+.wrap :is(h1,h2,h3){font-family:var(--pine-serif,"Source Serif 4"),Georgia,"Times New Roman",serif;font-weight:normal;letter-spacing:-.035em;line-height:1.05}
 .wrap h1{font-size:clamp(3.6rem,9.9vw,8rem);margin:.35rem 0 .65rem}
 .wrap h2{font-size:clamp(2.3rem,5vw,4.1rem)}
 .wrap h3{font-size:clamp(1.65rem,3.2vw,2.5rem)}

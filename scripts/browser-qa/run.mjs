@@ -1171,7 +1171,7 @@ async function headerFlow(browser, origin, viewport) {
     const {context, page} = await open(browser, origin, viewport, '/directions.html');
     await page.locator('.eua-header-toggle').click();
     const panel = await page.evaluate(() => { const links = document.querySelector('.eua-header-links'), c = getComputedStyle(links), b = links.getBoundingClientRect(); const items = [...links.querySelectorAll('nav a, .eua-header-about')].map(a => ({text: a.textContent.trim().replace(/\s+/g, ' '), family: getComputedStyle(a).fontFamily.split(',')[0].replace(/["']/g, '').trim(), h: a.getBoundingClientRect().height, icon: !!a.querySelector('svg') && getComputedStyle(a.querySelector('svg')).display !== 'none'})); return {radius: parseFloat(c.borderTopLeftRadius), border: parseFloat(c.borderTopWidth), items, right: b.right}; });
-    check(where, panel.items.length === 7 && panel.items.every(i => i.family === 'Source Serif 4' && !i.icon && i.h >= 44), `the open menu has seven text items in serif, each at least 44px tall (${panel.items.map(i => i.text).join(', ')})`);
+    check(where, panel.items.length === 8 && panel.items.every(i => i.family === 'Source Serif 4' && !i.icon && i.h >= 44), `the open menu has eight text items in serif, each at least 44px tall (${panel.items.map(i => i.text).join(', ')})`);
     check(where, panel.radius === 2 && panel.border === 1 && panel.right <= viewport.width, 'the open menu panel is a thin-line box with a 2px corner inside the screen');
     await context.close();
   }

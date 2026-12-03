@@ -743,3 +743,10 @@ for(const name of fs.readdirSync('dist').filter(n=>n.endsWith('.html')&&n!=='ind
   if(next!==old)fs.writeFileSync(file,next);
  }
 }
+
+// Cache migration for the new specialist link, including generated import parents.
+for (const name of fs.readdirSync('dist').filter(n=>n.endsWith('.html')||['platform-shell.js','fat-burning.js','directions.js'].includes(n))) {
+ const file='dist/'+name, old=fs.readFileSync(file,'utf8');
+ const next=old.replaceAll('site-header.js?v=22','site-header.js?v=23');
+ if(next!==old)fs.writeFileSync(file,next);
+}

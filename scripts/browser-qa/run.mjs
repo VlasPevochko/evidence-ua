@@ -198,13 +198,13 @@ async function generic(browser, origin, viewport, file) {
   const canonicalNavigation = [
     ['Напрями', './directions.html'], ['Харчування', './nutrition.html'],
     ['Дослідження', './creatine.html#pubmed-live'], ['Атлас', './atlas.html'],
-    ['Вправи', './exercises.html'], ['Добавки', './supplements.html']
+    ['Вправи', './exercises.html'], ['Добавки', './supplements.html'], ['Про спеціаліста', './specialist.html']
   ];
   const navigation = await page.locator('.eua-site-header nav a').evaluateAll(nodes => nodes.map(node => [node.textContent.trim(), node.getAttribute('href')]));
-  check(where, JSON.stringify(navigation) === JSON.stringify(canonicalNavigation), `the DOM must retain all six canonical navigation labels and targets; found ${JSON.stringify(navigation)}`);
+  check(where, JSON.stringify(navigation) === JSON.stringify(canonicalNavigation), `the DOM must retain all seven canonical navigation labels and targets; found ${JSON.stringify(navigation)}`);
   const checkVisibleNavigation = async () => {
-    // 2026-11-16: у режимі розбору (і на сторінках розборів) шапка головної показує всі шість пунктів; лише сама головна ховає чотири.
-    const expected = home && !ARTICLE_FILES.includes(file) ? ['Напрями', 'Дослідження'] : canonicalNavigation.map(([label]) => label);
+    // 2026-11-16: у режимі розбору (і на сторінках розборів) шапка показує всі сім пунктів; лише сама головна ховає чотири.
+    const expected = home && !ARTICLE_FILES.includes(file) ? ['Напрями', 'Дослідження', 'Про спеціаліста'] : canonicalNavigation.map(([label]) => label);
     const visible = (await page.locator('.eua-site-header nav a:visible').allTextContents()).map(text => text.trim());
     check(where, JSON.stringify(visible) === JSON.stringify(expected), `rendered navigation must contain ${expected.join(', ')}; found ${visible.join(', ')}`);
   };
@@ -1150,7 +1150,7 @@ async function headerFlow(browser, origin, viewport) {
     check(where, !f.emblem && !f.tagline, `${tag}: no square emblem and no tagline, as on the home`);
     check(where, f.word.family === 'Source Serif 4' && f.word.weight === '400' && f.word.size === (mobile ? 27 : 30) && f.wordB.family === 'Source Serif 4', `${tag}: the name is regular Source Serif 4 (${JSON.stringify(f.word)})`);
     if (!mobile) {
-      check(where, f.links.map(l => l.text).join('|') === 'Напрями|Харчування|Дослідження|Атлас|Вправи|Добавки', `${tag}: all six menu links stay visible (${f.links.map(l => l.text).join(', ')})`);
+      check(where, f.links.map(l => l.text).join('|') === 'Напрями|Харчування|Дослідження|Атлас|Вправи|Добавки|Про спеціаліста', `${tag}: all seven menu links stay visible (${f.links.map(l => l.text).join(', ')})`);
       check(where, f.links.every(l => l.family === 'Source Serif 4' && l.weight === '400' && l.size === 17 && !l.icon && l.h >= 44), `${tag}: menu links are 17px serif text without icons and still at least 44px tall`);
       check(where, new Set(f.links.map(l => l.y)).size === 1, `${tag}: the menu stays in one row`);
     }
@@ -1171,7 +1171,7 @@ async function headerFlow(browser, origin, viewport) {
     const {context, page} = await open(browser, origin, viewport, '/directions.html');
     await page.locator('.eua-header-toggle').click();
     const panel = await page.evaluate(() => { const links = document.querySelector('.eua-header-links'), c = getComputedStyle(links), b = links.getBoundingClientRect(); const items = [...links.querySelectorAll('nav a, .eua-header-about')].map(a => ({text: a.textContent.trim().replace(/\s+/g, ' '), family: getComputedStyle(a).fontFamily.split(',')[0].replace(/["']/g, '').trim(), h: a.getBoundingClientRect().height, icon: !!a.querySelector('svg') && getComputedStyle(a.querySelector('svg')).display !== 'none'})); return {radius: parseFloat(c.borderTopLeftRadius), border: parseFloat(c.borderTopWidth), items, right: b.right}; });
-    check(where, panel.items.length === 7 && panel.items.every(i => i.family === 'Source Serif 4' && !i.icon && i.h >= 44), `the open menu has seven text items in serif, each at least 44px tall (${panel.items.map(i => i.text).join(', ')})`);
+    check(where, panel.items.length === 8 && panel.items.every(i => i.family === 'Source Serif 4' && !i.icon && i.h >= 44), `the open menu has eight text items in serif, each at least 44px tall (${panel.items.map(i => i.text).join(', ')})`);
     check(where, panel.radius === 2 && panel.border === 1 && panel.right <= viewport.width, 'the open menu panel is a thin-line box with a 2px corner inside the screen');
     await context.close();
   }
@@ -2688,7 +2688,7 @@ async function homeSpectrumFlow(browser, origin, viewport) {
         check(where, await headerSearch.isVisible() && await headerSearch.evaluate(node => node === document.activeElement), 'Escape from article search must restore the visible header search button');
         const headerDirections = page.locator('.eua-site-header nav a[href="./directions.html"]');
         if (!(await headerDirections.isVisible())) await page.locator('.eua-header-toggle').click();
-        check(where, await page.locator('.eua-site-header nav a:visible').count() === 6, 'the dossier header must reveal all six canonical navigation entries');
+        check(where, await page.locator('.eua-site-header nav a:visible').count() === 7, 'the dossier header must reveal all seven canonical navigation entries');
         check(where, await headerDirections.getAttribute('role') === null && await headerDirections.getAttribute('aria-haspopup') === null && await headerDirections.getAttribute('aria-controls') === null, 'article Directions must retain native catalog-link semantics');
         await headerDirections.click();
         await page.waitForURL(url => url.pathname === '/directions.html' && !url.hash);

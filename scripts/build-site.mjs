@@ -9,7 +9,7 @@ import {restoreCombined} from './combined-source.mjs';
 // Everything else in dist is authored source and must retain its exact bytes.
 const generated = new Set([
   // Fat Burning Lab is an authored page; build-platform only injects shared appearance assets.
-  'sitemap.xml', 'robots.txt', 'palette-cosmic.css', 'home-article-cosmic.css',
+  'specialist.html', 'sitemap.xml', 'robots.txt', 'palette-cosmic.css', 'home-article-cosmic.css',
   // Сторінки розборів добавок: вирізаються зі спільного dist/index.html (scripts/build-article-pages.mjs), вручну не правити.
   'creatine.html', 'supplement-protein.html', 'supplement-caffeine.html', 'supplement-omega.html', 'supplement-vitd.html', 'supplement-magnesium.html',
   'supplement-collagen.html', 'supplement-beta-alanine.html', 'supplement-citrulline.html', 'supplement-electrolytes.html', 'supplement-berberine.html',
@@ -39,6 +39,10 @@ const generated = new Set([
   'evidence/creatine-more-data.js', 'evidence/caffeine-data.js', 'evidence/magnesium-data.js', 'evidence/collagen-data.js', 'evidence/beta-alanine-data.js', 'evidence/citrulline-data.js', 'evidence/electrolytes-data.js', 'evidence/creatine-more-ui.js'
 ]);
 
+// Authored pages may receive the exact shared-header URL migration, but no other byte changes.
+const headerCacheMigrationHash = buffer => createHash('sha256')
+ .update(buffer.toString('utf8').replaceAll('site-header.js?v=22','site-header.js?v=23')).digest('hex');
+
 function inventory(directory, relative = '') {
   const files = {};
   for (const name of fs.readdirSync(path.join(directory, relative)).sort()) {
@@ -49,7 +53,8 @@ function inventory(directory, relative = '') {
     if (stat.isDirectory()) Object.assign(files, inventory(directory, key));
     else if (stat.isFile()) files[key] = {
       bytes: stat.size,
-      sha256: createHash('sha256').update(fs.readFileSync(file)).digest('hex')
+      sha256: createHash('sha256').update(fs.readFileSync(file)).digest('hex'),
+      headerMigratedSha256: /\.(html|js)$/.test(key) ? headerCacheMigrationHash(fs.readFileSync(file)) : undefined
     };
     else throw Error(`Unsupported publish artifact entry: ${key}`);
   }
@@ -70,13 +75,15 @@ export function buildSite(root, commit) {
   const after = inventory(dist);
   for (const [file, original] of Object.entries(before)) {
     if (!after[file]) throw Error(`Build removed a retained dist file: ${file}`);
-    if (!generated.has(file) && after[file].sha256 !== original.sha256) {
+    if (!generated.has(file) && after[file].sha256 !== original.sha256
+      && original.headerMigratedSha256 !== after[file].sha256) {
       throw Error(`Build changed an authored dist file: ${file}`);
     }
   }
   for (const file of Object.keys(after)) {
     if (!before[file] && !generated.has(file)) throw Error(`Unexpected generated dist file: ${file}`);
   }
+  for (const file of Object.values(after)) delete file.headerMigratedSha256;
   const result = {
     schemaVersion:1,
     commit,

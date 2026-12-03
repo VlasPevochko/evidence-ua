@@ -27,7 +27,7 @@ assert(/\.sp-head h1\{[^}]*var\(--sp-serif\)/.test(supplements)&&/--sp-serif:\s*
 // 2026-11-16 (docs/HOME_SPLIT_PLAN.md): 11 сторінок розборів добавок вирізано з головної; це та сама «головна в режимі розбору»
 // (власні стилі головної, без файла палітри), тому до внутрішніх сторінок вони не належать. Їх перевіряє tests/article-pages.test.mjs.
 const inner=fs.readdirSync('dist').filter(f=>f.endsWith('.html')&&f!=='index.html'&&!ARTICLE_FILES.includes(f));
-assert.equal(inner.length,21,'twenty-one inner pages'); // 2026-11-03 («Довіра»: сторінка «Про проєкт», спільне застереження): додано about.html (внутрішніх було 20).
+assert.equal(inner.length,22,'twenty-two inner pages'); // 2026-11-03 («Довіра»: сторінка «Про проєкт», спільне застереження): додано about.html (внутрішніх було 20).
 for(const f of inner){const html=read('dist/'+f);assert.equal((html.match(/<h1[\s>]/g)||[]).length,1,`${f} has exactly one <h1>`);}
 assert(!read('dist/index.html').includes('palette-cosmic.css'),'the home does not load the palette file, so its title is not affected');
 

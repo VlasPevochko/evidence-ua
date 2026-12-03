@@ -46,7 +46,8 @@ assert(read('dist/home-spectrum.css').includes('.eua-site-header .eua-header-wor
 // 2026-11-16 (docs/HOME_SPLIT_PLAN.md): 11 сторінок розборів добавок вирізано з головної; це та сама «головна в режимі розбору»
 // (власні стилі головної, без файла палітри), тому до внутрішніх сторінок вони не належать. Їх перевіряє tests/article-pages.test.mjs.
 const inner=fs.readdirSync('dist').filter(f=>f.endsWith('.html')&&f!=='index.html'&&!ARTICLE_FILES.includes(f));
-assert.equal(inner.length,21,'twenty-one inner pages'); // 2026-11-03 («Довіра»: сторінка «Про проєкт», спільне застереження): додано about.html (внутрішніх було 20).
+// The separate public specialist profile shares this header and its palette.
+assert.equal(inner.length,22,'twenty-two inner pages'); // 2026-11-03 («Довіра»: сторінка «Про проєкт», спільне застереження): додано about.html (внутрішніх було 20).
 // Версія файла палітри росте з кожною зміною файла (правила шапки з'явились на v=6; далі того ж дня росла), тож перевіряємо не конкретне число,
 // а що всі сторінки вантажать одну версію, не старішу за ту, де є правила шапки.
 const paletteVersions=new Set(inner.map(f=>read('dist/'+f).match(/palette-cosmic\.css\?v=(\d+)/)?.[1]));

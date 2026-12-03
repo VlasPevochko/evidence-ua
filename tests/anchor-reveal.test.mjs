@@ -63,7 +63,7 @@ assert.equal(typeof mountAnchorReveal,'function','the mount function is exported
 assert.equal(read('dist/anchor-reveal.js'),src,'the built copy equals the source (run node scripts/build-site.mjs)');
 const pages=fs.readdirSync('dist').filter(f=>f.endsWith('.html'));
 // 2026-11-16 (docs/HOME_SPLIT_PLAN.md): додано 11 сторінок розборів добавок, вирізаних із головної (було 22); тег вони успадковують від неї.
-assert.equal(pages.length,22+ARTICLE_FILES.length,'twenty-two pages and the review pages'); // 2026-11-03 («Довіра»: сторінка «Про проєкт», спільне застереження): додано about.html (було 21).
+assert.equal(pages.length,23+ARTICLE_FILES.length,'twenty-three pages and the review pages'); // 2026-11-03 («Довіра»: сторінка «Про проєкт», спільне застереження): додано about.html (було 21).
 for(const f of pages){
   const html=read('dist/'+f);
   assert.equal((html.match(/<script type="module" src="\.\/anchor-reveal\.js\?v=1"><\/script>/g)||[]).length,1,`${f} loads anchor-reveal.js once`);

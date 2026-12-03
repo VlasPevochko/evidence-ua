@@ -74,6 +74,38 @@ async function open(browser, origin, viewport, route, {initScript, initArg, cont
   return {context, page, seen};
 }
 
+async function specialistReviewFlow(browser, origin, viewport) {
+  const {context, page} = await open(browser, origin, viewport, '/specialist.html#vidhuk-natalii');
+  const where = `Specialist review @${viewport.name}`;
+  try {
+    const review = page.locator('#vidhuk-natalii');
+    const photo = review.locator('.testimonial-photo img');
+    const original = review.locator('.comment-original img');
+    const comment = review.getByText('Читати повний коментар', {exact:true});
+    const transcript = review.getByText('Текст для копіювання', {exact:true});
+    check(where, !(await original.isVisible()), 'original should start collapsed');
+    await photo.scrollIntoViewIfNeeded();
+    await photo.evaluate(img => img.decode());
+    check(where, await photo.evaluate(img => img.naturalWidth === 840), 'training photo did not load');
+    check(where, (await comment.boundingBox())?.height >= 44, 'comment control must be at least 44 px high');
+    if (viewport.width <= 680) await comment.click();
+    else await comment.press('Enter');
+    await original.scrollIntoViewIfNeeded();
+    await original.evaluate(img => img.decode());
+    check(where, await original.evaluate(img => img.naturalWidth === 740), 'original screenshot did not load');
+    check(where, await original.evaluate(img => { const box = img.getBoundingClientRect(); return box.left >= 0 && box.right <= innerWidth; }), 'screenshot overflows the viewport');
+    if (viewport.width <= 680) await transcript.click();
+    else await transcript.press('Enter');
+    const full = review.locator('.full-review');
+    check(where, await full.isVisible(), 'copyable version did not open');
+    check(where, await full.evaluate(el => el.innerText.includes('в білих халатах') && getComputedStyle(el).userSelect === 'text'), 'full unabridged comment must be selectable');
+    await comment.click();
+    check(where, !(await original.isVisible()), 'original should close again');
+  } finally {
+    await context.close();
+  }
+}
+
 async function observePage(page, origin) {
   const seen = {console: [], pageErrors: [], badResponses: [], external: [], requested: []};
   page.on('console', m => { if (m.type() === 'error') seen.console.push(m.text()); });
@@ -5866,6 +5898,8 @@ try {
   } else if (process.env.QA_ARTICLES_ONLY === '1') {
     // Швидка перевірка лише сторінок розборів добавок; повний прогін і CI виконують усе.
     for (const viewport of viewports) await isolatedFlow(articlePagesFlow, browser, origin, viewport);
+  } else if (process.env.QA_SPECIALIST_ONLY === '1') {
+    for (const viewport of shoulderViewports) await isolatedFlow(specialistReviewFlow, browser, origin, viewport);
   } else if (process.env.QA_ABOUT_ONLY === '1') {
     // Швидка перевірка лише сторінки «Про проєкт» з анімацією «Космос усередині тебе» (2026-11-25); повний прогін і CI виконують усе.
     for (const viewport of [...viewports, {name: 'mobile-narrow', width: 360, height: 780}]) await isolatedFlow(aboutFlow, browser, origin, viewport);
@@ -5937,6 +5971,7 @@ try {
     for (const viewport of [...viewports, {name: 'mobile-narrow', width: 360, height: 780}]) await isolatedFlow(aboutFlow, browser, origin, viewport);
     // «Космос усередині тебе» (2026-11-25): рух, пауза, палітри, світла тема, зменшений рух, без JavaScript, друк.
     for (const viewport of [...viewports, {name: 'mobile-narrow', width: 360, height: 780}]) await isolatedFlow(aboutCosmosFlow, browser, origin, viewport);
+    for (const viewport of shoulderViewports) await isolatedFlow(specialistReviewFlow, browser, origin, viewport);
     for (const viewport of viewports) await isolatedFlow(noticeThemeFlow, browser, origin, viewport);
     for (const viewport of viewports) await changesFlow(browser, origin, viewport);
     for (const viewport of viewports) await researchFlow(browser, origin, viewport);

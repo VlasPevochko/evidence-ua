@@ -19,3 +19,14 @@ assert(fs.existsSync('dist/assets/posture-example.jpg'));
 assert(fs.existsSync('dist/assets/personal-training.jpg'));
 for (const home of [false,true]) assert.match(headerHTML({home}),/href="\.\/specialist\.html"><svg[^<]*.*?Про спеціаліста/);
 assert.match(fs.readFileSync('dist/about.html','utf8'),/href="\.\/specialist\.html">Про спеціаліста/);
+
+const testimonial=page.indexOf('id="vidhuk-natalii"');
+assert(testimonial>cases && testimonial<consult, 'testimonial before consultation');
+const review=page.slice(testimonial,consult);
+assert.match(review, /nataliia-training\.webp/);
+assert.match(review, /<details>\s*<summary>Читати повний коментар<\/summary>[\s\S]+nataliia-instagram-comment\.png/);
+assert.match(review, /Текст для копіювання[\s\S]+в білих халатах[\s\S]+на тренуваннях👍/);
+assert.doesNotMatch(review, /<script|<iframe/);
+for (const file of ['nataliia-training.webp','nataliia-instagram-comment.png']) {
+  assert(fs.statSync('dist/assets/'+file).size>0);
+}

@@ -48,7 +48,7 @@ assert(!/font-size-adjust/.test(pine)&&!extras.slice(0,extras.indexOf(whole)).in
 // 2026-11-16 (docs/HOME_SPLIT_PLAN.md): 11 сторінок розборів добавок вирізано з головної; це та сама «головна в режимі розбору»
 // (власні стилі головної, без файла палітри), тому до внутрішніх сторінок вони не належать. Їх перевіряє tests/article-pages.test.mjs.
 const inner=fs.readdirSync('dist').filter(f=>f.endsWith('.html')&&f!=='index.html'&&!ARTICLE_FILES.includes(f));
-assert.equal(inner.length,21,'twenty-one inner pages'); // 2026-11-03 («Довіра»: сторінка «Про проєкт», спільне застереження): додано about.html (внутрішніх було 20).
+assert.equal(inner.length,22,'twenty-two inner pages'); // 2026-11-03 («Довіра»: сторінка «Про проєкт», спільне застереження): додано about.html (внутрішніх було 20).
 // Версія файла палітри росте з кожною зміною файла (правило заголовків з'явилось на v=4; назви сторінок на v=5 того ж дня), тож тут перевіряємо
 // не конкретне число, а що всі сторінки вантажать одну й ту саму версію, не старішу за ту, де є правило заголовків.
 const paletteVersions=new Set(inner.map(f=>read('dist/'+f).match(/palette-cosmic\.css\?v=(\d+)/)?.[1]));

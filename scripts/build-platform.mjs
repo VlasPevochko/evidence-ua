@@ -743,3 +743,10 @@ for(const name of fs.readdirSync('dist').filter(n=>n.endsWith('.html')&&n!=='ind
   if(next!==old)fs.writeFileSync(file,next);
  }
 }
+
+// Update the home entry point when the shared navigation gains the specialist profile.
+{
+ const file='dist/index.html', old=fs.readFileSync(file,'utf8');
+ const next=old.replaceAll('site-header.js?v=22','site-header.js?v=23');
+ if(next!==old)fs.writeFileSync(file,next);
+}

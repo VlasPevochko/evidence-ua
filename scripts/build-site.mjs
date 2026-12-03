@@ -9,7 +9,7 @@ import {restoreCombined} from './combined-source.mjs';
 // Everything else in dist is authored source and must retain its exact bytes.
 const generated = new Set([
   // Fat Burning Lab is an authored page; build-platform only injects shared appearance assets.
-  'sitemap.xml', 'robots.txt', 'palette-cosmic.css', 'home-article-cosmic.css',
+  'specialist.html', 'sitemap.xml', 'robots.txt', 'palette-cosmic.css', 'home-article-cosmic.css',
   // Сторінки розборів добавок: вирізаються зі спільного dist/index.html (scripts/build-article-pages.mjs), вручну не правити.
   'creatine.html', 'supplement-protein.html', 'supplement-caffeine.html', 'supplement-omega.html', 'supplement-vitd.html', 'supplement-magnesium.html',
   'supplement-collagen.html', 'supplement-beta-alanine.html', 'supplement-citrulline.html', 'supplement-electrolytes.html', 'supplement-berberine.html',

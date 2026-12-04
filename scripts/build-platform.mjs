@@ -10,6 +10,7 @@ import {homeSpectrumHTML} from '../src/platform/home-spectrum.mjs';
 import {homeDirectionsHTML} from '../src/platform/home-directions.mjs';
 import {materials} from '../src/platform/materials.mjs';
 import {homeFreshGridHTML} from '../src/platform/home-fresh.mjs';
+import {atlasZonesFrom,withAtlasZones} from '../src/platform/home-atlas-sky.mjs';
 import {homeClaimHTML,HOME_CLAIM_ID} from '../src/platform/home-claim.mjs';
 import {confidenceLabels} from '../src/evidence/core/components.mjs';
 import {creatineClaims,creatineSources,evidenceRecordsByClaimId} from '../dist/evidence/data.js';
@@ -749,4 +750,12 @@ for (const name of fs.readdirSync('dist').filter(n=>n.endsWith('.html')||['platf
  const file='dist/'+name, old=fs.readFileSync(file,'utf8');
  const next=old.replaceAll('site-header.js?v=22','site-header.js?v=23');
  if(next!==old)fs.writeFileSync(file,next);
+}
+// «Твердження збирається» і «Сузір'я тіла» на головній (рішення власника 2026-12-04, «Зливаєм»; docs/HOME_CLAIM_MOTION_AND_ATLAS_SKY.md).
+// Рух картки твердження — копія чистого модуля. Сузір'я бере зони, їхні короткі назви й стани з самого Атласу
+// (zoneMeta у dist/atlas.js і кнопки зон у dist/atlas.html); розбіжність або нова зона без місця на фігурі зупиняє збірку.
+{
+ fs.writeFileSync('dist/home-claim-motion.js',fs.readFileSync('src/platform/home-claim-motion.mjs','utf8'));
+ const zones=atlasZonesFrom(fs.readFileSync('dist/atlas.js','utf8'),fs.readFileSync('dist/atlas.html','utf8'));
+ fs.writeFileSync('dist/home-atlas-sky.js',withAtlasZones(fs.readFileSync('src/platform/home-atlas-sky.mjs','utf8'),zones));
 }

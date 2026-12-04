@@ -5392,6 +5392,10 @@ async function homeClaimFlow(browser, origin, viewport) {
     try {
       const card = page.locator('.home-claim');
       await card.scrollIntoViewIfNeeded();
+      // 2026-12-04 («Зливаєм»): з рухом точки доїжджають до своїх значень під прокрутку (homeClaimMotionFlow перевіряє шлях),
+      // тому положення меряємо після того, як картку пройдено до рядка «Межа висновку»; без JavaScript це нічого не змінює.
+      await page.evaluate(() => { const more = document.querySelector('.home-claim-more'); scrollBy(0, more.getBoundingClientRect().top - innerHeight * 0.4); });
+      await page.waitForTimeout(300);
       const r = await page.evaluate(() => {
         const card = document.querySelector('.home-claim'), box = card.getBoundingClientRect();
         const texts = [...card.querySelectorAll('*')].filter(el => [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && el.getClientRects().length);
@@ -5500,8 +5504,9 @@ async function homeAtlasSkyFlow(browser, origin, viewport, {reduced = false} = {
       await artifact(page, viewport, 'home-atlas-sky', page.locator('.eua-atlas-teaser'));
       await page.locator('.atlas-zone-star[data-zone="knee"]').click();
       await page.waitForURL(/atlas\.html\?zone=knee/);
-      await page.waitForSelector('.atlas-zone[data-zone="knee"][aria-pressed="true"]', {timeout: 10000});
-      check(where, true, 'a tap on a star opens its zone in the Atlas');
+      // Кнопка зони на фігурі Атласу буває схована (на вузькому екрані й у новому вигляді), тому дивимося на її стан, а не на видимість.
+      const opened = await page.waitForFunction(() => document.querySelector('.atlas-zone[data-zone="knee"]')?.getAttribute('aria-pressed') === 'true', null, {timeout: 10000}).then(() => true, () => false);
+      check(where, opened && new URL(page.url()).searchParams.get('zone') === 'knee', `a tap on a star opens its zone in the Atlas (${page.url()})`);
     }
     checkBrowserHealth(where, seen);
   } finally { await context.close(); }

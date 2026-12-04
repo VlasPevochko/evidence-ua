@@ -58,5 +58,6 @@ assert(/\.home-claim-links a\{[^}]*min-height:44px/.test(css)&&/\.home-claim-mor
 assert(/\.home-claim-more>summary::after\{content:"";/.test(css)&&!/content:"[+−]"/.test(css),'the fold shows the home corner, not a plus');
 assert(/@media print\{[\s\S]*\.home-claim-more::details-content\{content-visibility:visible/.test(css),'the fold prints open');
 assert(!/url\(|@import|https?:/.test(css),'no external requests in the styles');
-assert(home.includes('<link rel="stylesheet" href="./home-claim.css?v=1">'),'the stylesheet is linked with a version');
+// 2026-12-04: версія стилів картки піднята до 2, бо в home-claim.css додано правила «твердження збирається» (tests/home-claim-motion.test.mjs).
+assert(home.includes('<link rel="stylesheet" href="./home-claim.css?v=2">'),'the stylesheet is linked with a version');
 console.log('Home claim card: one real claim under the hero, every word and number from the creatine records, no invented interval.');

@@ -81,3 +81,26 @@ body[data-platform-area="home"] .home-claim a:focus-visible{outline:2px solid va
   body[data-platform-area="home"] .home-claim-more>:not(summary){display:block!important}
   body[data-platform-area="home"] .home-claim-dot{background:#111}
 }
+
+/* «Твердження збирається під час прокрутки» (рішення власника 2026-12-04; src/platform/home-claim-motion.mjs).
+   Діє лише під класом hc-live, який ставить скрипт, коли рух дозволено. Кожен крок має власний прогрес --p і згладжений --e (0…1).
+   Кінцевий стан (--e = 1) збігається з картою без руху: шкала до рівня з даних, точки на своїх --at, ті самі числа. */
+@media screen{
+  body[data-platform-area="home"] .home-claim.hc-live .hc-w{opacity:clamp(.18,calc(var(--p,1)*var(--n,1) - var(--i,0) + .2),1);transition:opacity .12s linear}
+  body[data-platform-area="home"] .home-claim.hc-live .home-claim-step::before{
+    --f:clamp(0,calc(var(--e,1)*var(--L,4) - var(--i,0)),1);
+    background:linear-gradient(90deg,color-mix(in srgb,var(--hc-accent) 70%,transparent) calc(var(--f)*100%),var(--hc-line) calc(var(--f)*100%))}
+  body[data-platform-area="home"] .home-claim.hc-live .home-claim-step.is-reached{color:color-mix(in srgb,var(--hc-text) calc(clamp(0,calc(var(--e,1)*var(--L,4) - var(--i,0)),1)*100%),var(--hc-muted))}
+  body[data-platform-area="home"] .home-claim.hc-live .home-claim-step.is-current::after{opacity:clamp(0,calc((var(--e,1) - .92)*14),1);transform:scale(clamp(.2,calc(.2 + (var(--e,1) - .92)*10),1));box-shadow:0 0 0 calc(clamp(0,calc((var(--e,1) - .92)*14),1)*5px) color-mix(in srgb,var(--hc-accent) 22%,transparent)}
+  body[data-platform-area="home"] .home-claim.hc-live .home-claim-label strong{opacity:clamp(.25,calc((var(--e,1) - .85)*7),1)}
+  body[data-platform-area="home"] .home-claim.hc-live .home-claim-scope>*{opacity:clamp(0,calc(var(--p,1)*2 - var(--i,0)*.6),1);transform:translateY(calc((1 - clamp(0,calc(var(--p,1)*2 - var(--i,0)*.6),1))*10px))}
+  body[data-platform-area="home"] .home-claim.hc-live .home-claim-dot{left:calc(var(--at)*var(--e,1));box-shadow:0 0 0 4px color-mix(in srgb,var(--hc-accent) calc(var(--e,1)*20%),transparent)}
+  body[data-platform-area="home"] .home-claim.hc-live .home-claim-track{background:linear-gradient(color-mix(in srgb,var(--hc-accent) 45%,transparent),color-mix(in srgb,var(--hc-accent) 45%,transparent)) 0 50%/calc(var(--at)*var(--e,1)) 1px no-repeat,linear-gradient(var(--hc-line),var(--hc-line)) 0 50%/100% 1px no-repeat}
+  body[data-platform-area="home"] .home-claim.hc-live .home-claim-mark{opacity:clamp(0,calc(var(--e,1)*3 - var(--i,0)),1)}
+  body[data-platform-area="home"] .home-claim.hc-live .home-claim-note{opacity:clamp(0,calc((var(--e,1) - .8)*5),1)}
+  body[data-platform-area="home"] .home-claim .hc-num{font-variant-numeric:tabular-nums}
+  body[data-platform-area="home"] .home-claim .hc-real{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  body[data-platform-area="home"] .home-claim.hc-live .home-claim-more{position:relative}
+  body[data-platform-area="home"] .home-claim.hc-live .home-claim-more::before{content:"";position:absolute;left:0;top:-1px;height:1px;width:calc(var(--e,1)*100%);background:var(--hc-accent)}
+  body[data-platform-area="home"] .home-claim.hc-live .home-claim-more>summary{color:color-mix(in srgb,var(--hc-text) calc(var(--e,1)*100%),var(--hc-muted))}
+}

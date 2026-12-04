@@ -3582,7 +3582,11 @@ async function homeFreshCardsFlow(browser, origin, viewport) {
         // Стара межа 3,5 екрана лишається для решти сторінки, а картка має власну межу; чи залишати картку такої висоти, вирішує власник.
         const claimHeight=await page.evaluate(()=>Math.ceil(document.querySelector('.home-claim')?.getBoundingClientRect().height||0)+40);
         check(where,claimHeight>40&&claimHeight<=760,`the claim card under the hero stays within its own phone budget (${claimHeight}px with margins, limit 760px)`);
-        check(where,closedHeight-claimHeight<=viewport.height*3.5,`the folded home without the claim card is no taller than 3.5 phone screens (${closedHeight-claimHeight}px; with the card ${closedHeight}px)`);
+        // 2026-12-04 («Зливаєм», docs/HOME_CLAIM_MOTION_AND_ATLAS_SKY.md): у картці Атласу стало «Сузір'я тіла», на телефоні фігура з легендою додає ~390 px;
+        // власник погодив цю висоту, побачивши відео. Як і картка твердження, фігура має власну межу (420 px), а 3,5 екрана діє для решти сторінки.
+        const skyHeight=await page.evaluate(()=>{const sky=document.querySelector('.eua-atlas-teaser.has-sky .atlas-sky'),legend=document.querySelector('.eua-atlas-teaser.has-sky .atlas-sky-legend');if(!sky||!legend)return 0;return Math.ceil(legend.getBoundingClientRect().bottom-sky.getBoundingClientRect().top+parseFloat(getComputedStyle(sky.parentElement).rowGap||'0')*2);});
+        check(where,skyHeight>0&&skyHeight<=420,`the Atlas constellation stays within its own phone budget (${skyHeight}px with gaps, limit 420px)`);
+        check(where,closedHeight-claimHeight-skyHeight<=viewport.height*3.5,`the folded home without the claim card and the constellation is no taller than 3.5 phone screens (${closedHeight-claimHeight-skyHeight}px; whole page ${closedHeight}px)`);
       }
     }
     await artifact(page, viewport, 'home-fresh-cards', page.locator('.home-fresh'));
@@ -5417,6 +5421,92 @@ async function homeClaimFlow(browser, origin, viewport) {
   }
 }
 
+async function homeClaimMotionFlow(browser, origin, viewport, {reduced = false} = {}) {
+  // «Твердження збирається під час прокрутки» (рішення власника 2026-12-04; src/platform/home-claim-motion.mjs).
+  // Поки картка нижче екрана, точки ефекту стоять на нулі; коли прокрутка доходить до кінця картки, усе стоїть рівно там,
+  // де в картці без руху: точки на своїх значеннях, видимі числа = справжні, слова й підпис рівня повністю видно.
+  // Зі зменшеним рухом скрипт нічого не вмикає: розмітка й числа ті самі, що без JavaScript.
+  const where = `home claim motion${reduced ? ' (reduced motion)' : ''} @${viewport.name}`;
+  const {context, page, seen} = await open(browser, origin, viewport, '/index.html', {contextOptions: {reducedMotion: reduced ? 'reduce' : 'no-preference'}});
+  try {
+    const state = () => page.evaluate(() => {
+      const card = document.querySelector('.home-claim'), track = card.querySelector('.home-claim-track').getBoundingClientRect();
+      const dots = [...card.querySelectorAll('.home-claim-dot')].map(el => { const b = el.getBoundingClientRect(); return {x: (b.left + b.right) / 2, at: parseFloat(el.style.getPropertyValue('--at'))}; });
+      const values = [...card.querySelectorAll('.home-claim-effect-value')].map(el => ({shown: (el.querySelector('.hc-num') || el).textContent.trim(), real: (el.querySelector('.hc-real') || el).textContent.trim()}));
+      const words = [...card.querySelectorAll('.hc-w')].map(el => Number(getComputedStyle(el).opacity));
+      return {live: card.classList.contains('hc-live'), track: {left: track.left, width: track.width}, dots, values, words,
+        title: card.querySelector('h2').textContent.trim(), strong: Number(getComputedStyle(card.querySelector('.home-claim-label strong')).opacity),
+        top: card.getBoundingClientRect().top, vh: innerHeight};
+    });
+    await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(250);
+    const start = await state();
+    if (reduced) {
+      check(where, !start.live && !start.words.length, 'reduced motion: the card is the static one (no motion class, no word spans)');
+      check(where, start.values.every(v => /^g = \d,\d{2}$/.test(v.shown) && v.shown === v.real), `reduced motion: the numbers are the real ones (${start.values.map(v => v.shown).join(', ')})`);
+    } else {
+      check(where, start.live && start.words.length > 3, 'the card switches the motion on');
+      if (start.top > start.vh * 0.95) check(where, start.dots.every(d => Math.abs(d.x - start.track.left) <= 6), `before the card is reached its points wait at zero (${start.dots.map(d => (d.x - start.track.left).toFixed(1)).join(', ')} px from the start)`);
+    }
+    await page.evaluate(() => { const more = document.querySelector('.home-claim-more'); scrollBy(0, more.getBoundingClientRect().top - innerHeight * 0.4); });
+    await page.waitForTimeout(400);
+    const end = await state();
+    for (const dot of end.dots) check(where, Math.abs(dot.x - (end.track.left + end.track.width * dot.at / 100)) <= 1.5, `at the end the point g=${dot.at / 100} sits at its value on the line`);
+    check(where, end.values.every(v => v.shown === v.real && /^g = \d,\d{2}$/.test(v.real)), `at the end the visible numbers equal the data (${end.values.map(v => `${v.shown} / ${v.real}`).join('; ')})`);
+    check(where, end.words.every(o => o > 0.99) && end.strong > 0.99, 'at the end every word of the statement and the level are fully visible');
+    check(where, end.title === start.title, 'the statement text is unchanged');
+    if (!reduced) await artifact(page, viewport, 'home-claim-assembled', page.locator('.home-claim'));
+    checkBrowserHealth(where, seen);
+  } finally { await context.close(); }
+}
+
+async function homeAtlasSkyFlow(browser, origin, viewport, {reduced = false} = {}) {
+  // «Сузір'я тіла» в картці Атласу на головній (рішення власника 2026-12-04; src/platform/home-atlas-sky.mjs).
+  // Зірки зон — справжні посилання в Атлас (?zone=), цілі 44 × 44 не налазять одна на одну (міряємо прямокутниками),
+  // підписи не менші за 12 px і не виходять за картку, сторінка не ширша за екран; коли фігура пройдена, усе домальовано.
+  // Зі зменшеним рухом фігуру видно одразу, зорі не мерехтять. Дотик до зірки відкриває її зону в Атласі.
+  const where = `home atlas sky${reduced ? ' (reduced motion)' : ''} @${viewport.name}`;
+  const {context, page, seen} = await open(browser, origin, viewport, '/index.html', {contextOptions: {reducedMotion: reduced ? 'reduce' : 'no-preference'}});
+  try {
+    await page.waitForSelector('.eua-atlas-teaser.has-sky .atlas-zone-star', {timeout: 15000});
+    await page.evaluate(() => { const f = document.querySelector('.atlas-sky-figure'); scrollBy(0, f.getBoundingClientRect().top - innerHeight * 0.2); });
+    await page.waitForTimeout(400);
+    const r = await page.evaluate(() => {
+      const teaser = document.querySelector('.eua-atlas-teaser').getBoundingClientRect();
+      const stars = [...document.querySelectorAll('.atlas-zone-star')].map(a => { const b = a.getBoundingClientRect(), label = a.querySelector('span'), l = label.getBoundingClientRect();
+        return {zone: a.dataset.zone, href: a.getAttribute('href'), name: a.getAttribute('aria-label'), w: b.width, h: b.height, box: {left: b.left, right: b.right, top: b.top, bottom: b.bottom},
+          label: {left: l.left, right: l.right, size: parseFloat(getComputedStyle(label).fontSize)}, opacity: Number(getComputedStyle(a).opacity)}; });
+      let overlaps = [];
+      for (let i = 0; i < stars.length; i++) for (let j = i + 1; j < stars.length; j++) { const a = stars[i].box, b = stars[j].box; if (a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5) overlaps.push(stars[i].zone + '/' + stars[j].zone); }
+      const draws = [...document.querySelectorAll('.atlas-sky .sky-draw')].map(el => Number(el.style.strokeDashoffset || 0));
+      const twinkle = getComputedStyle(document.querySelector('.atlas-starfield .sky-twinkle')).animationName;
+      return {stars, overlaps, draws, twinkle, live: document.querySelector('.eua-atlas-teaser').classList.contains('sky-live'), teaser: {left: teaser.left, right: teaser.right},
+        scroll: document.documentElement.scrollWidth, vw: document.documentElement.clientWidth, svgText: document.querySelectorAll('.atlas-sky svg text').length};
+    });
+    check(where, r.stars.length >= 6, `every Atlas zone has a star (${r.stars.length})`);
+    for (const s of r.stars) {
+      check(where, s.href === `./atlas.html?zone=${s.zone}`, `the «${s.zone}» star links to its Atlas zone (${s.href})`);
+      check(where, s.w >= 44 && s.h >= 44, `the «${s.zone}» star is at least 44 × 44 (${Math.round(s.w)} × ${Math.round(s.h)})`);
+      check(where, /^.+: (повний модуль|бета)$/.test(s.name || ''), `the «${s.zone}» star names its zone and state (${s.name})`);
+      check(where, s.label.size >= 12 && s.label.left >= r.teaser.left - 0.5 && s.label.right <= r.teaser.right + 0.5, `the «${s.zone}» label is readable and inside the card`);
+      check(where, s.opacity > 0.99, `the «${s.zone}» star is fully shown once the figure is passed (${s.opacity})`);
+    }
+    check(where, !r.overlaps.length, `star touch targets do not overlap (${r.overlaps.join(', ') || 'none'})`);
+    check(where, r.scroll <= r.vw, `nothing runs past the screen (${r.scroll}/${r.vw})`);
+    check(where, r.svgText === 0, 'labels are HTML, not text inside the drawing');
+    check(where, r.draws.every(v => v < 0.001), 'the outline is fully drawn once the figure is passed');
+    if (reduced) check(where, !r.live && r.twinkle === 'none', `reduced motion: no drawing on scroll and no twinkling stars (${r.twinkle})`);
+    else {
+      check(where, r.live, 'the figure draws itself on scroll when motion is allowed');
+      await artifact(page, viewport, 'home-atlas-sky', page.locator('.eua-atlas-teaser'));
+      await page.locator('.atlas-zone-star[data-zone="knee"]').click();
+      await page.waitForURL(/atlas\.html\?zone=knee/);
+      await page.waitForSelector('.atlas-zone[data-zone="knee"][aria-pressed="true"]', {timeout: 10000});
+      check(where, true, 'a tap on a star opens its zone in the Atlas');
+    }
+    checkBrowserHealth(where, seen);
+  } finally { await context.close(); }
+}
+
 async function homeRowsFlow(browser, origin, viewport) {
   // Рішення власника 2026-11-02 (бриф T6): згорнуті рядки головної показують під назвою, що всередині (.home-row-hint).
   // У справжньому браузері перевіряємо: підказка видима, не менша за 12 px і контрастна; рядок не стає абзацом (до 3 рядків підказки),
@@ -5851,6 +5941,11 @@ async function homeFlows(browser, origin) {
   // 2026-11-17: перший екран не стрибає (шапка, шрифт заголовка); 1024 і 1025 включено, бо там міняється висота шапки.
   for (const viewport of [...viewports, {name: 'mobile-narrow', width: 360, height: 844}, {name: 'tablet-wide', width: 1024, height: 768}, {name: 'laptop-narrow', width: 1025, height: 768}]) await isolatedFlow(homeNoJumpFlow, browser, origin, viewport);
   for (const viewport of [...viewports, {name: 'mobile-narrow', width: 360, height: 844}]) await isolatedFlow(homeClaimFlow, browser, origin, viewport);
+  // 2026-12-04 («Зливаєм»): твердження збирається під час прокрутки; без руху картка та сама.
+  for (const viewport of viewports) for (const reduced of [false, true]) await isolatedFlow(homeClaimMotionFlow, browser, origin, viewport, {reduced});
+  // 2026-12-04: «Сузір'я тіла» в картці Атласу; 360 і 320 включено, бо там фігура найменша й цілі зірок найближчі.
+  for (const viewport of [...viewports, {name: 'mobile-narrow', width: 360, height: 780}, {name: 'mobile-tiny', width: 320, height: 640}, {name: 'laptop', width: 1024, height: 768}]) await isolatedFlow(homeAtlasSkyFlow, browser, origin, viewport);
+  for (const viewport of viewports) await isolatedFlow(homeAtlasSkyFlow, browser, origin, viewport, {reduced: true});
   // 2026-11-15: лінза вміщається в сцену на всіх ширинах; 320, 768 і 1024 включено, бо там половини зрізались найбільше.
   for (const viewport of [...viewports, {name: 'mobile-narrow', width: 360, height: 844}, {name: 'mobile-tiny', width: 320, height: 640}, {name: 'tablet', width: 768, height: 1024}, {name: 'laptop', width: 1024, height: 768}]) await isolatedFlow(homeLensFitFlow, browser, origin, viewport);
   // 2026-11-15: знаки рядків замість «+»; 360 включено, бо там назва маршрутів переноситься й знак стоїть найтісніше.

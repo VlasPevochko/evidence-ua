@@ -101,6 +101,13 @@ async function specialistReviewFlow(browser, origin, viewport) {
     check(where, await full.evaluate(el => el.innerText.includes('в білих халатах') && getComputedStyle(el).userSelect === 'text'), 'full unabridged comment must be selectable');
     await comment.click();
     check(where, !(await original.isVisible()), 'original should close again');
+    const casePhotos = page.locator('#case-three figure img');
+    check(where, await casePhotos.count() === 2, 'case three must have both views');
+    for (const photo of await casePhotos.all()) {
+      await photo.scrollIntoViewIfNeeded();
+      await photo.evaluate(img => img.decode());
+      check(where, await photo.evaluate(img => img.naturalWidth === 959 && img.getBoundingClientRect().right <= innerWidth), 'case image is missing or outside the viewport');
+    }
   } finally {
     await context.close();
   }

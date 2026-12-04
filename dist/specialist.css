@@ -65,3 +65,9 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
 .testimonial-words .full-review{margin-bottom:.4rem;overflow-wrap:anywhere;user-select:text}
 .full-review p+p{margin-top:.55rem}
 @media(max-width:680px){.testimonial-layout{grid-template-columns:minmax(0,1fr)}}
+
+.case-dual{border-top:1px solid var(--rule);padding-block:1rem;margin-block:1.25rem .85rem;scroll-margin-top:5rem}
+.case-dual h3{margin:0 0 .75rem}
+.case-dual-views{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(1rem,4vw,2rem)}
+.case-dual-views figcaption{color:var(--mute);font-size:.9rem;margin-top:.45rem}
+@media(max-width:680px){.case-dual-views{grid-template-columns:minmax(0,1fr)}}

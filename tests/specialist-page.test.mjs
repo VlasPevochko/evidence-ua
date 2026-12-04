@@ -30,3 +30,13 @@ assert.doesNotMatch(review, /<script|<iframe/);
 for (const file of ['nataliia-training.webp','nataliia-instagram-comment.png']) {
   assert(fs.statSync('dist/assets/'+file).size>0);
 }
+
+const thirdStart=page.indexOf('id="case-three"');
+assert(thirdStart>cases && thirdStart<testimonial, 'third case is in the photo section, separate from the testimonial');
+const third=page.slice(thirdStart,page.indexOf('</article>',thirdStart));
+for (const [view,caption] of [['front','Спереду'],['back','Зі спини']]) {
+  const file='client-training-3-'+view+'.webp';
+  assert(third.includes(file) && third.includes('<figcaption>'+caption+'</figcaption>'));
+  assert(fs.statSync('dist/assets/'+file).size>0);
+}
+assert.doesNotMatch(third, /blockquote|відгук/i);

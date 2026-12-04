@@ -10,13 +10,16 @@ assert(fold.includes('Розбори, схеми й зміни на сайті')
 const block=html.slice(html.indexOf('<section class="home-fresh"'),html.indexOf('</section>',html.indexOf('<section class="home-fresh"')));
 assert(block.includes('id="home-fresh-title"')&&block.includes('Свіжі розбори й схеми'),'the block has its heading');
 // 2026-11-02 (T4, картки різної форми): кожна картка отримала свій модифікатор (--study, --scheme, --journal), тому клас уже не лише «home-fresh-card».
-for(const href of ['./research.html','./mechanisms.html','./changes.html'])assert(new RegExp(`<a class="home-fresh-card home-fresh-card--(study|scheme|journal)" href="${href.replace('.','\\.')}"`).test(block),`a card links to ${href}`);
+// 2026-12-04 («Шкала змін», docs/HOME_CHANGES_TIMELINE.md): картка журналу стала статтею зі шкалою; на журнал веде її посилання «Відкрити журнал змін».
+for(const href of ['./research.html','./mechanisms.html'])assert(new RegExp(`<a class="home-fresh-card home-fresh-card--(study|scheme)" href="${href.replace('.','\\.')}"`).test(block),`a card links to ${href}`);
+assert(block.includes('<article class="home-fresh-card home-fresh-card--journal"')&&(block.match(/<a class="cl-open" href="\.\/changes\.html">/g)||[]).length===1,'the journal card links to ./changes.html once');
 for(const f of ['research.html','mechanisms.html','changes.html'])assert(fs.existsSync('dist/'+f),`${f} exists`);
 // Число розборів і посилання на останні розбори не розходяться з даними.
 assert(block.includes(`${STUDIES.length} розборів`),`the card counts ${STUDIES.length} write-ups`);
 for(const id of block.match(/research\.html#[a-z0-9-]+/g).map(x=>x.split('#')[1]))assert(STUDIES.some(s=>s.id===id),`the latest-link ${id} points at a real write-up`);
 const grid=block.slice(block.indexOf('<div class="home-fresh-grid">'),block.indexOf('<ul class="home-fresh-latest"'));
-assert((block.match(/<a class="home-fresh-card /g)||[]).length===3&&(grid.match(/<a /g)||[]).length===3,'three cards, one control per destination'); // 2026-11-02 (T4): ті самі три картки, а в сітці рівно три посилання (карток-посилань усередині карток немає); посилання списку «Останні розбори» стоять поза сіткою
+// 2026-12-04: дві картки-посилання і стаття «Журнал»; у ній одне посилання на журнал і по посиланню на кожну показану зміну (різні адреси).
+assert((block.match(/<a class="home-fresh-card /g)||[]).length===2&&(grid.match(/<a class="cl-open"/g)||[]).length===1&&(grid.match(/<a /g)||[]).length===2+1+(grid.match(/<li><a /g)||[]).length,'three cards, one control per destination'); // 2026-11-02 (T4): ті самі три картки, а в сітці рівно три посилання (карток-посилань усередині карток немає); посилання списку «Останні розбори» стоять поза сіткою
 // Розміщення: у #categories, перед бібліотекою доказів; одна згадка стилю в головній.
 assert(html.indexOf('<section class="home-fresh"')<html.indexOf('<section class="home-library-section"')&&html.indexOf('<section class="home-fresh"')>html.indexOf('id="start-here"'),'the block sits between the directions and the library');
 assert(html.includes('./home-fresh.css?v=4'),'the stylesheet is linked with a version');

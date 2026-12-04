@@ -3551,7 +3551,8 @@ async function homeFreshCardsFlow(browser, origin, viewport) {
       return {
         block: box(document.querySelector('.home-fresh')), cards: cards.map(box), kinds: cards.map(card => card.className.replace('home-fresh-card ', '')),
         thumb: box(cards[0].querySelector('.eua-mini')), frames: [...cards[1].querySelectorAll('.fp-svg')].map(box), captions: [...cards[1].querySelectorAll('.home-fresh-cap')].map(node => node.textContent.trim()),
-        days: [...cards[2].querySelectorAll('.home-fresh-day time')].map(node => node.textContent.trim()), entries: [...cards[2].querySelectorAll('.home-fresh-day li')].map(node => ({text: node.textContent.trim(), visible: visible(node), height: Math.round(node.getBoundingClientRect().height)})),
+        // 2026-12-04: картка «Журнал» стала шкалою змін; під шкалою — день і до трьох змін посиланнями (homeChangesTimelineFlow перевіряє шкалу).
+        days: [...cards[2].querySelectorAll('.cl-day time')].map(node => node.textContent.trim()), entries: [...cards[2].querySelectorAll('.cl-items li')].map(node => ({text: node.textContent.trim(), visible: visible(node), height: Math.round(node.getBoundingClientRect().height)})),
         question: cards[0].querySelector('.home-fresh-question').textContent.trim(), links: cards.map(card => (card.tagName === 'A' ? 1 : 0) + card.querySelectorAll('a').length), small,
         overflow: document.documentElement.scrollWidth - innerWidth, documentHeight: document.documentElement.scrollHeight
       };
@@ -3566,18 +3567,21 @@ async function homeFreshCardsFlow(browser, origin, viewport) {
     check(where, info.thumb.width >= 100 && info.thumb.height >= 30, `the chart thumbnail is readable: ${JSON.stringify(info.thumb)}`);
     check(where, info.frames.length === 2 && info.frames.every(frame => frame.width >= 90 && frame.height >= 36), `the two scheme frames are readable: ${JSON.stringify(info.frames)}`);
     check(where, info.captions.length === 2 && info.captions.every(text => text.length > 8), `both frames have a text caption: ${info.captions.join(' | ')}`);
-    check(where, info.days.length >= 1 && info.entries.length === 3 && info.entries.every(entry => entry.visible && entry.height >= 14 && entry.text.length > 10), `three journal entries with a date heading: ${info.days.join(', ')}`);
-    check(where, info.links.every(count => count === 1), `one link per card: ${info.links.join()}`);
+    check(where, info.days.length === 1 && info.entries.length >= 1 && info.entries.length <= 3 && info.entries.every(entry => entry.visible && entry.height >= 44 && entry.text.length > 10), `the newest journal day with up to three changes, each a 44 px link: ${info.days.join(', ')}`);
+    // Картки А і Б — одне посилання на картку; «Журнал» (з 2026-12-04) — посилання на кожну показану зміну й на весь журнал.
+    check(where, info.links[0] === 1 && info.links[1] === 1 && info.links[2] === info.entries.length + 1, `one link per card A and B; in card C a link per shown change and one to the journal: ${info.links.join()}`);
     check(where, info.small.length === 0, `no text under 12px in the cards: ${info.small.join(' | ')}`);
     if (viewport.width >= 1100) {
-      // Комп’ютер: три картки в один ряд, середня найширша, форми справді різні.
-      check(where, new Set(info.cards.map(card => card.y)).size === 1 && info.cards[0].x < info.cards[1].x && info.cards[1].x < info.cards[2].x, 'on the desktop the three cards stand in one row');
-      check(where, info.cards[1].width > info.cards[0].width * 1.3 && info.cards[1].width > info.cards[2].width * 1.3, `the scheme card is the wide one: ${info.cards.map(card => card.width).join(' / ')}`);
+      // Комп’ютер (з 2026-12-04): дві картки в ряд, схема ширша; шкала змін на всю ширину блоку під ними.
+      check(where, info.cards[0].y === info.cards[1].y && info.cards[0].x < info.cards[1].x && info.cards[2].y > info.cards[0].y + info.cards[0].height - 1, 'on the desktop two cards stand in one row and the changes timeline runs under them');
+      check(where, Math.abs(info.cards[2].x - info.cards[0].x) <= 1 && Math.abs(info.cards[2].right - info.cards[1].right) <= 1, `the changes timeline spans the whole block: ${JSON.stringify(info.cards[2])}`);
+      check(where, info.cards[1].width > info.cards[0].width * 1.3, `the scheme card is the wider of the two: ${info.cards.map(card => card.width).join(' / ')}`);
     } else {
       // Телефон: картки одна під одною, блок вищий не більш ніж на 150 px.
       check(where, new Set(info.cards.map(card => card.x)).size === 1 && info.cards[0].y < info.cards[1].y && info.cards[1].y < info.cards[2].y, 'on the phone the cards are stacked');
       if (viewport.width === 390) {
-        check(where, info.block.height <= 950 + 150, `the block grew by ${info.block.height - 950}px on the phone, the budget is 150px`);
+        // 2026-12-04: шкала змін додала до відкритого блоку ~240 px (власник погодив за відео); рядок і далі згорнутий, тож довжину сторінки це не змінює.
+        check(where, info.block.height <= 950 + 150 + 260, `the block grew by ${info.block.height - 950}px on the phone, the budget is 410px (150 + 260 for the changes timeline)`);
         // 2026-11-17 («2 і 3»): під героєм стоїть картка «Одне твердження наживо», на телефоні ~700 px; разом із нею головна ~4,1 екрана.
         // Стара межа 3,5 екрана лишається для решти сторінки, а картка має власну межу; чи залишати картку такої висоти, вирішує власник.
         const claimHeight=await page.evaluate(()=>Math.ceil(document.querySelector('.home-claim')?.getBoundingClientRect().height||0)+40);
@@ -3608,7 +3612,8 @@ async function homeFreshFlow(browser, origin, viewport) {
   await summary.click();
   check(where,await fold.evaluate(node=>node.open),'the update block opens from its summary');
   await page.locator('.home-fresh').scrollIntoViewIfNeeded();
-  const cards = await page.locator('.home-fresh-card').evaluateAll(els => els.map(e => ({h: Math.round(e.getBoundingClientRect().height), href: e.getAttribute('href'), right: e.getBoundingClientRect().right})));
+  // 2026-12-04: картка «Журнал» стала статтею зі шкалою змін; її адреса — посилання «Увесь журнал змін».
+  const cards = await page.locator('.home-fresh-card').evaluateAll(els => els.map(e => ({h: Math.round(e.getBoundingClientRect().height), href: e.getAttribute('href') || e.querySelector('.cl-open')?.getAttribute('href'), right: e.getBoundingClientRect().right})));
   check(where, cards.length === 3 && cards.every(c => c.h >= 44 && c.right <= viewport.width), 'three cards fit the screen and are tall enough to tap');
   check(where, cards.map(c => c.href).join() === './research.html,./mechanisms.html,./changes.html', 'they lead to the write-ups, the schemes and the change log');
   const latest = await page.locator('.home-fresh-latest a').evaluateAll(els => els.map(e => e.getBoundingClientRect().height));
@@ -5092,17 +5097,18 @@ async function homeRowSignsFlow(browser, origin, viewport) {
       const fold = document.querySelector(selector), summary = fold.querySelector(':scope > summary'), sign = summary.querySelector(':scope > .home-row-sign'), svg = sign && sign.querySelector('svg');
       const box = node => { const r = node.getBoundingClientRect(); return {left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height}; };
       const texts = [...summary.querySelectorAll('strong, small, .home-fresh-fold-title, .home-fresh-fold-hint')].map(node => { const range = document.createRange(); range.selectNodeContents(node); return box(range); });
-      const after = getComputedStyle(summary, '::after'), signStyle = sign && getComputedStyle(sign), mark = svg && svg.querySelector('.hs-node, .hs-mark, .eua-mi-dot');
+      const after = getComputedStyle(summary, '::after'), signStyle = sign && getComputedStyle(sign), mark = svg && svg.querySelector('.hs-node, .hs-mark, .eua-mi-dot, .cl-p-new'); // .cl-p-new: крапки ритму журналу (знак «Оновлень» з 2026-12-04)
       return {selector, open: fold.open, summary: box(summary), sign: sign && box(sign), svg: svg && box(svg), texts,
         hidden: sign && sign.getAttribute('aria-hidden'), svgText: svg ? svg.querySelectorAll('text, title').length : -1,
         afterContent: after.content, afterTransform: after.transform, afterBorder: parseFloat(after.borderRightWidth), afterWidth: parseFloat(after.width),
         opacity: signStyle && Number(signStyle.opacity), paint: mark && (getComputedStyle(mark).fill !== 'none' ? getComputedStyle(mark).fill : getComputedStyle(mark).stroke),
         rails: [...summary.querySelectorAll('.hs-rail')].map(rail => rail.querySelectorAll('circle').length),
         spines: [...summary.querySelectorAll('.hs-spine')].map(spine => spine.querySelectorAll('rect').length),
-        miniRows: summary.querySelectorAll('.eua-mi-row').length,
+        // 2026-12-04 («3»): знак «Оновлень» — ритм журналу змін; крапка на запис (нульовий відрізок «h0» у шляху).
+        rhythmDots: [...summary.querySelectorAll('.cl-sign .cl-p-new, .cl-sign .cl-p-tool, .cl-sign .cl-p-look')].reduce((sum, path) => sum + ((path.getAttribute('d') || '').match(/h0/g) || []).length, 0),
         routeSteps: [...fold.querySelectorAll('.path-card')].map(card => card.querySelectorAll('.home-path-outline ol > li').length),
         supplements: fold.querySelectorAll('.se-list > li').length,
-        cardMiniRows: fold.querySelectorAll('.home-fresh-card--study .eua-mi-row').length,
+        journalTotal: Number(((fold.querySelector('.home-fresh-card--journal .home-fresh-tag') || {}).textContent || '').match(/(\d+)/)?.[1] || 0),
         viewport: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth};
     }));
     const closed = await measure();
@@ -5122,7 +5128,7 @@ async function homeRowSignsFlow(browser, origin, viewport) {
     const [routes, fresh, library] = closed;
     check(where, routes.rails.length > 0 && JSON.stringify(routes.rails) === JSON.stringify(routes.routeSteps), `routes sign matches the routes inside (${routes.rails} vs ${routes.routeSteps})`);
     check(where, library.spines.length === library.supplements && library.supplements > 0 && library.spines.every(count => count >= 1), `library sign has one spine per supplement (${library.spines.length} vs ${library.supplements})`);
-    check(where, fresh.miniRows > 0 && fresh.miniRows === fresh.cardMiniRows, `updates sign shows the same mini chart as the first card (${fresh.miniRows} vs ${fresh.cardMiniRows})`);
+    check(where, fresh.rhythmDots > 0 && fresh.rhythmDots === fresh.journalTotal, `updates sign shows one dot per journal record (${fresh.rhythmDots} vs ${fresh.journalTotal})`);
     await artifact(page, viewport, 'home-row-signs-closed', page.locator('#home-learning-paths > summary'));
     await artifact(page, viewport, 'home-row-signs-library', page.locator('.home-library-fold > summary'));
     await artifact(page, viewport, 'home-row-signs-updates', page.locator('.home-fresh-fold > summary'));
@@ -5507,6 +5513,61 @@ async function homeAtlasSkyFlow(browser, origin, viewport, {reduced = false} = {
       // Кнопка зони на фігурі Атласу буває схована (на вузькому екрані й у новому вигляді), тому дивимося на її стан, а не на видимість.
       const opened = await page.waitForFunction(() => document.querySelector('.atlas-zone[data-zone="knee"]')?.getAttribute('aria-pressed') === 'true', null, {timeout: 10000}).then(() => true, () => false);
       check(where, opened && new URL(page.url()).searchParams.get('zone') === 'knee', `a tap on a star opens its zone in the Atlas (${page.url()})`);
+    }
+    checkBrowserHealth(where, seen);
+  } finally { await context.close(); }
+}
+
+async function homeChangesTimelineFlow(browser, origin, viewport, {reduced = false, nojs = false} = {}) {
+  // «Шкала змін» у рядку «Оновлення» (рішення власника 2026-12-04; src/platform/home-changes-timeline.mjs).
+  // Повзунок і крапки в одних місцях: курсор вибраного дня стоїть там, де центр кроку повзунка; крайні дні — на краях шкали крапок.
+  // Стрілки, Home/End і дотик до шкали вибирають день; під шкалою — зміни саме цього дня з журналу (порівнюємо з даними журналу).
+  // Без JavaScript: найновіший день і його зміни, без повзунка. Зі зменшеним рухом шкала видна одразу.
+  const where = `home changes timeline${reduced ? ' (reduced motion)' : ''}${nojs ? ' (no JavaScript)' : ''} @${viewport.name}`;
+  const {context, page, seen} = await open(browser, origin, viewport, '/index.html', {contextOptions: {reducedMotion: reduced ? 'reduce' : 'no-preference', javaScriptEnabled: !nojs, hasTouch: Boolean(viewport.hasTouch)}});
+  try {
+    await page.locator('.home-fresh-fold > summary').click();
+    await page.locator('.home-fresh-card--journal').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(nojs ? 200 : 1500);
+    const state = () => page.evaluate(() => {
+      const card = document.querySelector('.home-fresh-card--journal'), strip = card.querySelector('.cl-strip'), dots = card.querySelector('.cl-dots'), range = card.querySelector('.cl-range'), cursor = card.querySelector('.cl-cursor');
+      const box = node => { const r = node.getBoundingClientRect(); return {left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height}; };
+      const th = parseFloat(getComputedStyle(card).getPropertyValue('--th'));
+      return {n: Number(strip.style.getPropertyValue('--n')), sel: Number(getComputedStyle(strip).getPropertyValue('--sel')), th, strip: box(strip), dots: box(dots), cursor: box(cursor),
+        range: range ? {value: Number(range.value), label: range.getAttribute('aria-label'), text: range.getAttribute('aria-valuetext')} : null,
+        day: card.querySelector('.cl-day time').getAttribute('datetime'), items: [...card.querySelectorAll('.cl-items a')].map(a => ({title: a.querySelector('.cl-t').textContent, href: a.getAttribute('href'), h: a.getBoundingClientRect().height})),
+        open: box(card.querySelector('.cl-open')), clip: getComputedStyle(dots).clipPath, armed: strip.classList.contains('cl-armed'),
+        small: [...card.querySelectorAll('*')].filter(el => !el.children.length && el.textContent.trim().length > 1 && el.getBoundingClientRect().width > 0 && parseFloat(getComputedStyle(el).fontSize) < 12).map(el => el.textContent.trim()),
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth};
+    });
+    const data = await page.evaluate(async () => { const url = [...document.scripts].map(s => s.src).find(src => /home-changes-timeline\.js/.test(src)); const v = (await (await fetch('./changes-page.js?' + Date.now())).text()).match(/changes-data\.js\?v=\d+/)[0]; const m = await import('./' + v); return m.CHANGES.map(day => ({date: day.date, items: day.items.map(i => ({tag: i.tag, title: i.title, href: i.href}))})).reverse(); }).catch(() => null);
+    const dayItems = index => data[index].items.slice(0, 3).map(({title, href}) => ({title, href})); // порядок журналу, найновіша перша
+    let s = await state();
+    check(where, s.n >= 2 && s.sel === s.n - 1, `one column per journal day, the newest selected (${s.sel + 1}/${s.n})`);
+    check(where, Math.abs(s.dots.left - (s.strip.left + s.th / 2)) <= 1 && Math.abs(s.dots.right - (s.strip.right - s.th / 2)) <= 1, 'the dots run between the centres of the first and last slider steps');
+    const centre = (st, i) => st.strip.left + st.th / 2 + i * (st.strip.width - st.th) / (st.n - 1);
+    check(where, Math.abs(s.cursor.left - centre(s, s.sel)) <= 1.5, `the cursor stands on the selected day (${Math.round(s.cursor.left)} vs ${Math.round(centre(s, s.sel))})`);
+    if (data) check(where, s.day === data.at(-1).date && JSON.stringify(s.items.map(({title, href}) => ({title, href}))) === JSON.stringify(dayItems(data.length - 1)), `the newest day and its changes come from the journal (${s.day})`);
+    check(where, s.items.length >= 1 && s.items.every(item => item.h >= 44 && /^\.\//.test(item.href)) && s.open.height >= 44, 'every change and the journal link are 44 px links inside the site');
+    check(where, !s.small.length && s.overflow <= 1, `text not under 12 px, nothing runs past the screen (${s.small.join(' | ')})`);
+    if (nojs) {
+      check(where, !s.range && s.clip === 'none', 'without JavaScript: the static timeline and the newest day, no slider');
+    } else {
+      check(where, s.range && s.range.label === 'День журналу змін' && /^\d+ [а-яіїє]+: \d+ змін/.test(s.range.text || ''), `the slider is named and reads out the day (${s.range && s.range.text})`);
+      check(where, reduced ? !s.armed && s.clip === 'none' : s.clip === 'none', `the timeline is fully shown${reduced ? ' at once (reduced motion)' : ' after its entrance'} (${s.clip})`);
+      // Клавіатура: Home — найстаріший день, стрілка праворуч — наступний.
+      await page.locator('.cl-range').focus();
+      await page.keyboard.press('Home'); await page.waitForTimeout(350); s = await state();
+      check(where, s.range.value === 0 && s.sel === 0 && Math.abs(s.cursor.left - centre(s, 0)) <= 1.5, 'Home picks the oldest day and the cursor follows');
+      if (data) check(where, s.day === data[0].date && JSON.stringify(s.items.map(({title, href}) => ({title, href}))) === JSON.stringify(dayItems(0)), `the list shows the changes of that day (${s.day})`);
+      await page.keyboard.press('ArrowRight'); await page.waitForTimeout(350); s = await state();
+      check(where, s.range.value === 1 && (!data || s.day === data[1].date), 'an arrow moves one day');
+      // Дотик: натиснути на шкалу над третім днем.
+      const target = {x: centre(s, 2), y: s.strip.top + s.strip.height * 0.5};
+      if (viewport.hasTouch) await page.touchscreen.tap(target.x, target.y); else await page.mouse.click(target.x, target.y);
+      await page.waitForTimeout(350); s = await state();
+      check(where, s.range.value === 2 && (!data || s.day === data[2].date), `a tap on the timeline picks the day under the finger (${s.range.value})`);
+      if (!reduced) await artifact(page, viewport, 'home-changes-timeline', page.locator('.home-fresh-card--journal'));
     }
     checkBrowserHealth(where, seen);
   } finally { await context.close(); }
@@ -5951,6 +6012,10 @@ async function homeFlows(browser, origin) {
   // 2026-12-04: «Сузір'я тіла» в картці Атласу; 360 і 320 включено, бо там фігура найменша й цілі зірок найближчі.
   for (const viewport of [...viewports, {name: 'mobile-narrow', width: 360, height: 780}, {name: 'mobile-tiny', width: 320, height: 640}, {name: 'laptop', width: 1024, height: 768}]) await isolatedFlow(homeAtlasSkyFlow, browser, origin, viewport);
   for (const viewport of viewports) await isolatedFlow(homeAtlasSkyFlow, browser, origin, viewport, {reduced: true});
+  // 2026-12-04 («Все так»): шкала змін у рядку «Оновлення»; дотик перевіряємо на телефоні з сенсорним екраном.
+  for (const viewport of [...viewports, {name: 'mobile-narrow', width: 360, height: 780}, {name: 'mobile-touch', width: 390, height: 844, hasTouch: true}]) await isolatedFlow(homeChangesTimelineFlow, browser, origin, viewport);
+  for (const viewport of viewports) await isolatedFlow(homeChangesTimelineFlow, browser, origin, viewport, {reduced: true});
+  await isolatedFlow(homeChangesTimelineFlow, browser, origin, viewports[0], {nojs: true});
   // 2026-11-15: лінза вміщається в сцену на всіх ширинах; 320, 768 і 1024 включено, бо там половини зрізались найбільше.
   for (const viewport of [...viewports, {name: 'mobile-narrow', width: 360, height: 844}, {name: 'mobile-tiny', width: 320, height: 640}, {name: 'tablet', width: 768, height: 1024}, {name: 'laptop', width: 1024, height: 768}]) await isolatedFlow(homeLensFitFlow, browser, origin, viewport);
   // 2026-11-15: знаки рядків замість «+»; 360 включено, бо там назва маршрутів переноситься й знак стоїть найтісніше.

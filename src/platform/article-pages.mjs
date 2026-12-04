@@ -119,7 +119,7 @@ export function rewriteHashLinks(fragment,id,owners){
 
 // Скрипти, потрібні лише самій головній (хвиля героя, лінза, каталог напрямів, путівник «Як читати докази», відгук, блок «Про сайт»).
 // Вони шукають розмітку головної, якої на сторінці розбору немає, тому тут не підключаються.
-export const HOME_ONLY_SCRIPTS=['home-catalog.js','navigation-v17.js','home-feedback.js','feedback-send.js','evidence-trainer.js','home-about.js','home-spectrum.js','home-lens.js','home-claim-motion.js','home-atlas-sky.js'];
+export const HOME_ONLY_SCRIPTS=['home-catalog.js','navigation-v17.js','home-feedback.js','feedback-send.js','evidence-trainer.js','home-about.js','home-spectrum.js','home-lens.js','home-claim-motion.js','home-atlas-sky.js','home-changes-timeline.js'];
 
 // Скрипт-перемикач головної (показував розбір замість головної за адресою index.html#…). На сторінці розбору його роль виконує розмітка.
 export const ROUTER_MARK='const MOVED=/*EUA_ARTICLE_REDIRECTS_START*/';

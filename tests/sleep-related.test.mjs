@@ -130,6 +130,7 @@ assert(versionOf(page, 'sleep.css') >= 86 && versionOf(page, 'sleep.js') >= 83, 
 // Картка «Нове на сайті» на головній збирається з журналу, тож найновіший запис про сон має бути в ній.
 const home = read('dist/index.html');
 // Картка показує перші записи найновішого дня, тож перевіряємо найновіший запис дня (а не конкретну назву: щойно за цей день додано нові записи, перший з них зсуває старші за межу картки).
-assert(home.includes(`<time datetime="${CHANGES[0].date}">`) && home.includes(`<li>${CHANGES[0].items[0].title}</li>`), 'the home card «Нове на сайті» shows the newest day with its newest record');
+// 2026-12-04: картка стала «Шкалою змін», зміни дня — посилання з назвою в <span class="cl-t"> (порядок журналу, найновіша перша).
+assert(home.includes(`<time datetime="${CHANGES[0].date}">`) && home.includes(`<span class="cl-t">${CHANGES[0].items[0].title}</span>`), 'the home card «Нове на сайті» shows the newest day with its newest record');
 
 console.log('Sleep related block, hero button, heading space, 44 px targets, phone spacing and journal records passed.');

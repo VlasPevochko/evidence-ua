@@ -6,9 +6,12 @@
 //   Яке саме дослідження, вирішив власник (D6): беремо з ручного списку «Останні розбори» (.home-fresh-latest), нове поле дати не заводимо.
 // Картка Б «Як це працює»: два нерухомі кадри схеми кофеїну (аденозин на рецепторі; кофеїн займає місце). Положення молекул узято з кроків 2 і 3
 //   схеми на сторінці mechanisms.html; tests/home-fresh-cards.test.mjs звіряє їх із mechanisms-page.css, тому кадри не вигадані.
-// Картка В «Що нового й що перевірено»: три останні записи журналу з датами з dist/changes-data.js (найновіші першими). Дат у цьому файлі немає.
+// Картка В «Що нового й що перевірено» (з 2026-12-04, рішення власника «Все так»): «Шкала змін» — кожен запис журналу dist/changes-data.js
+//   крапка на шкалі днів, під шкалою зміни найновішого дня посиланнями; розмітку дає src/platform/home-changes-timeline.mjs. Дат у цьому файлі немає
 //
-// Одне посилання на картку (вся картка). Малюнки декоративні (aria-hidden), підписи під кадрами звичайний текст.
+// Картки А і Б — одне посилання на картку (вся картка); картка В — стаття з посиланнями на окремі зміни й на журнал.
+// Малюнки декоративні (aria-hidden), підписи під кадрами звичайний текст.
+import {journalCardHTML} from './home-changes-timeline.mjs';
 const esc=value=>String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const MONTHS=['січня','лютого','березня','квітня','травня','червня','липня','серпня','вересня','жовтня','листопада','грудня'];
 // '2026-11-02' -> '2 листопада' (рік не показуємо: це три найновіші записи).
@@ -38,8 +41,8 @@ function frameSVG(frame){
     +frame.mols.map(molecule).join('')+'</svg>';
 }
 
-// data: {studies, latestStudyId, changes, science, scenes, miniInterval}
-export function homeFreshGridHTML({studies,latestStudyId,changes,science,scenes,miniInterval}){
+// data: {studies, latestStudyId, changes, tags, scenes, miniInterval}
+export function homeFreshGridHTML({studies,latestStudyId,changes,tags,scenes,miniInterval}){
   const study=studies.find(item=>item.id===latestStudyId);
   if(!study||!study.chart)throw new Error(`The featured write-up «${latestStudyId}» must exist and have a chart`);
 
@@ -50,15 +53,7 @@ export function homeFreshGridHTML({studies,latestStudyId,changes,science,scenes,
   const frames=FRAMES.map(frame=>`<span class="home-fresh-frame">${frameSVG(frame)}<span class="home-fresh-cap">${esc(steps[frame.stage-1].tab)}</span></span>`).join('<span class="home-fresh-then" aria-hidden="true">→</span>');
   const schemeCard=`<a class="home-fresh-card home-fresh-card--scheme" href="./mechanisms.html"><span class="home-fresh-tag">${animations} ${plural(animations,{one:'анімація',few:'анімації',many:'анімацій'})}</span><strong>Як це працює</strong><span class="home-fresh-frames">${frames}</span><span class="home-fresh-summary">Кофеїн і аденозин, фосфокреатин і АТФ: схеми, які рухаються крок за кроком.</span><span class="home-fresh-go" aria-hidden="true">Дивитись схеми →</span></a>`;
 
-  // Найновіші записи першими: групи в журналі йдуть від нової дати до старої, записи в групі від новішого до старішого.
-  const entries=changes.flatMap(group=>group.items.map(item=>({date:group.date,...item}))).slice(0,3);
-  if(entries.length<3)throw new Error('The journal needs at least three entries for the home card');
-  const note=entries.every(entry=>entry.science==='none')?science.none:science.new;
-  // Записи з однаковою датою стоять під одним заголовком дати: три записи за один день не повторюють дату тричі.
-  const groups=[];
-  for(const entry of entries){const last=groups.at(-1);if(last&&last.date===entry.date)last.titles.push(entry.title);else groups.push({date:entry.date,titles:[entry.title]});}
-  const list=groups.map(group=>`<div class="home-fresh-day"><time datetime="${esc(group.date)}">${shortDate(group.date)}</time><ul>${group.titles.map(title=>`<li>${esc(title)}</li>`).join('')}</ul></div>`).join('');
-  const journalCard=`<a class="home-fresh-card home-fresh-card--journal" href="./changes.html"><span class="home-fresh-tag">Журнал</span><strong>Що нового й що перевірено</strong><span class="home-fresh-journal">${list}</span><span class="home-fresh-note">${esc(note)}</span><span class="home-fresh-go" aria-hidden="true">Відкрити журнал →</span></a>`;
+  const journalCard=journalCardHTML(changes,tags);
 
   return `\n${studyCard}\n${schemeCard}\n${journalCard}\n`;
 }

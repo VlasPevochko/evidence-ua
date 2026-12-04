@@ -1,0 +1,70 @@
+/* «Шкала змін» у рядку «Оновлення» на головній (рішення власника 2026-12-04; src/platform/home-changes-timeline.mjs,
+   docs/HOME_CHANGES_TIMELINE.md). Крапки — це нульові відрізки шляхів SVG із круглими (■ — квадратними) кінцями; товщина ліній
+   не масштабується, тож крапки лишаються круглими, хоч SVG і розтягнуто по ширині. Кільце — крапка з меншою крапкою кольору тла.
+   Без JavaScript видно все, крім повзунка; рух (поява шкали зліва направо) — лише коли дозволено й скрипт її «озброїв». */
+body[data-platform-area="home"] .home-fresh-card--journal{--cl-bg:#100e18;--th:22px;display:flex;flex-direction:column;gap:8px}
+body[data-platform-area="home"] .home-fresh-card--journal>strong{font-family:"Source Serif 4",Georgia,serif}
+body[data-platform-area="home"] .cl-strip{position:relative;height:var(--h,150px);margin:4px 0 0;border-radius:8px;background:linear-gradient(180deg,transparent,#cdb6ff0b);touch-action:pan-y}
+body[data-platform-area="home"] .cl-dots{position:absolute;top:0;left:calc(var(--th)/2);width:calc(100% - var(--th));height:var(--h,150px);overflow:visible}
+body[data-platform-area="home"] :is(.cl-dots,.cl-sign) path{fill:none;stroke-linecap:round;vector-effect:non-scaling-stroke}
+body[data-platform-area="home"] :is(.cl-dots,.cl-sign) .cl-p-new{stroke:#dcbcff}
+body[data-platform-area="home"] :is(.cl-dots,.cl-sign) .cl-p-tool{stroke:#9fe3ff;stroke-linecap:square}
+body[data-platform-area="home"] :is(.cl-dots,.cl-sign) .cl-p-look{stroke:#cdb6ff}
+body[data-platform-area="home"] :is(.cl-dots,.cl-sign) .cl-p-hole,body[data-platform-area="home"] :is(.cl-dots,.cl-sign) .cl-p-src-gap{stroke:var(--cl-bg,#100e18)}
+body[data-platform-area="home"] :is(.cl-dots,.cl-sign) .cl-p-src{stroke:#ff9fe0}
+body[data-platform-area="home"] .cl-axis{position:absolute;left:0;right:0;top:124px;height:1px;background:#cdb6ff40}
+body[data-platform-area="home"] .cl-month{position:absolute;top:131px;left:calc(var(--th)/2 + var(--i)*(100% - var(--th))/(var(--n) - 1));transform:translateX(-3px);font:500 12px/1 Inter,system-ui,sans-serif;letter-spacing:.03em;color:var(--spectrum-muted,#c3b9d1);white-space:nowrap}
+body[data-platform-area="home"] .cl-month::before{content:"";position:absolute;left:3px;top:-8px;width:1px;height:5px;background:#cdb6ff66}
+body[data-platform-area="home"] .cl-cursor{position:absolute;top:0;height:124px;width:1px;left:calc(var(--th)/2 + var(--sel)*(100% - var(--th))/(var(--n) - 1));background:linear-gradient(#d1a5ff00,#d1a5ffcc 35%,#d1a5ff);transition:left .18s ease}
+body[data-platform-area="home"] .cl-cursor::before{content:"";position:absolute;top:0;bottom:0;left:-9px;width:19px;border-radius:9px;background:linear-gradient(#d1a5ff00,#d1a5ff1f)}
+body[data-platform-area="home"] .cl-cursor::after{content:"";position:absolute;left:-4px;top:-4px;width:9px;height:9px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px #d1a5ff55}
+body[data-platform-area="home"] .cl-range{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;-webkit-appearance:none;appearance:none;background:transparent}
+body[data-platform-area="home"] .cl-range::-webkit-slider-runnable-track{height:var(--h,150px);background:transparent}
+body[data-platform-area="home"] .cl-range::-webkit-slider-thumb{-webkit-appearance:none;width:var(--th);height:var(--h,150px)}
+body[data-platform-area="home"] .cl-range::-moz-range-thumb{width:var(--th);height:var(--h,150px);border:0;background:transparent}
+body[data-platform-area="home"] .cl-strip:has(.cl-range:focus-visible){outline:2px solid var(--spectrum-accent,#d1a5ff);outline-offset:3px}
+body[data-platform-area="home"] .cl-day{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;margin:2px 0 0;font:500 12.5px/1.3 Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--spectrum-accent,#d1a5ff)}
+body[data-platform-area="home"] .cl-day>span{color:var(--spectrum-muted,#c3b9d1);text-transform:none;letter-spacing:0}
+body[data-platform-area="home"] .cl-day .cl-more{margin-left:auto;color:var(--spectrum-muted,#c3b9d1);text-transform:none;letter-spacing:0}
+body[data-platform-area="home"] .cl-items{list-style:none;margin:0;padding:0;min-height:132px;display:flex;flex-direction:column}
+body[data-platform-area="home"] .cl-items li{display:flex;min-height:44px}
+body[data-platform-area="home"] .cl-items a{flex:1;display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #cdb6ff1f;color:var(--spectrum-text,#f7f3ef);text-decoration:none;font:400 14.5px/1.35 Inter,system-ui,sans-serif}
+body[data-platform-area="home"] .cl-items a:is(:hover,:focus-visible) .cl-t{text-decoration:underline;text-underline-offset:3px}
+body[data-platform-area="home"] .cl-items small{margin-left:auto;padding-left:8px;white-space:nowrap;font-size:12px;color:#ffb8e8}
+body[data-platform-area="home"] .cl-key{flex:none;display:inline-block;width:8px;height:8px;border-radius:50%;box-sizing:border-box}
+body[data-platform-area="home"] .cl-key--new{background:#dcbcff}
+body[data-platform-area="home"] .cl-key--look{border:1.6px solid #cdb6ff}
+body[data-platform-area="home"] .cl-key--tool{border-radius:1px;background:#9fe3ff}
+body[data-platform-area="home"] .cl-key--src{box-shadow:0 0 0 2px var(--cl-bg,#100e18),0 0 0 3.4px #ff9fe0;margin:0 2px}
+body[data-platform-area="home"] .cl-legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0;font:12px/1.3 Inter,system-ui,sans-serif;color:var(--spectrum-muted,#c3b9d1)}
+body[data-platform-area="home"] .cl-legend>span{display:inline-flex;align-items:center;gap:7px}
+body[data-platform-area="home"] .cl-open{align-self:flex-start;min-height:44px;display:inline-flex;align-items:center;color:var(--spectrum-accent,#d1a5ff);text-decoration:none;font:500 14px/1 Inter,system-ui,sans-serif}
+body[data-platform-area="home"] .cl-open:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:3px}
+body[data-platform-area="home"] .cl-open .home-fresh-go{margin:0;font-size:inherit;color:inherit}
+/* Знак згорнутого рядка: тло — тло рядка. */
+body[data-platform-area="home"] .home-row-sign--fresh{--cl-bg:#0b0a12}
+body[data-platform-area="home"] .cl-sign .cl-sign-axis{stroke:#cdb6ff55;stroke-width:1}
+/* Комп'ютер: шкала на всю ширину блоку під двома картками; ліворуч день і зміни, праворуч шкала. */
+@media (min-width:861px){
+  body[data-platform-area="home"] .home-fresh-grid:has(.home-fresh-card--journal){grid-template-columns:minmax(0,1fr) minmax(0,1.55fr)}
+  body[data-platform-area="home"] .home-fresh-card--journal{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.9fr);
+    grid-template-areas:"tag strip" "title strip" "day strip" "list strip" "open legend";grid-template-rows:auto auto auto 1fr auto;column-gap:40px;row-gap:8px}
+  body[data-platform-area="home"] .home-fresh-card--journal>.home-fresh-tag{grid-area:tag}
+  body[data-platform-area="home"] .home-fresh-card--journal>strong{grid-area:title}
+  body[data-platform-area="home"] .home-fresh-card--journal>.cl-day{grid-area:day}
+  body[data-platform-area="home"] .home-fresh-card--journal>.cl-items{grid-area:list}
+  body[data-platform-area="home"] .home-fresh-card--journal>.cl-strip{grid-area:strip;margin:0;align-self:start}
+  body[data-platform-area="home"] .home-fresh-card--journal>.cl-legend{grid-area:legend;justify-self:end;align-self:center}
+  body[data-platform-area="home"] .home-fresh-card--journal>.cl-open{grid-area:open}
+  body[data-platform-area="home"] .home-fresh-card--journal{--th:26px}
+}
+/* Поява шкали зліва направо: лише коли рух дозволено, скрипт поставив cl-armed і шкала вперше на екрані. */
+@media (prefers-reduced-motion:no-preference){
+  body[data-platform-area="home"] .cl-strip.cl-armed:not(.cl-enter) .cl-dots{clip-path:inset(0 100% 0 0)}
+  body[data-platform-area="home"] .cl-strip.cl-enter .cl-dots{animation:cl-reveal 1.1s cubic-bezier(.3,.6,.2,1) backwards}
+  @keyframes cl-reveal{from{clip-path:inset(-10px 100% -10px -10px)}to{clip-path:inset(-10px -10px -10px -10px)}}
+}
+@media print{
+  body[data-platform-area="home"] .cl-dots{clip-path:none!important;animation:none!important}
+  body[data-platform-area="home"] .cl-range,body[data-platform-area="home"] .cl-cursor{display:none}
+}

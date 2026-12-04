@@ -25,6 +25,8 @@ const generated = new Set([
   'platform-sections.js', 'anchor-reveal.js',
   // «Твердження збирається» і «Сузір'я тіла» на головній (scripts/build-platform.mjs, 2026-12-04).
   'home-claim-motion.js', 'home-atlas-sky.js',
+  // «Шкала змін» у рядку «Оновлення» (scripts/build-platform.mjs, 2026-12-04).
+  'home-changes-timeline.js',
   'platform-tools.js', 'platform-shell.js', 'platform-next-steps.js', 'platform-terms.js', 'appearance.js', 'platform-learning.js', 'home-row-signs.js', 'directions.js', 'home-lens.js', 'home-picker.js',
   'nutrition-inside.html', 'nutrition-navigation.js', 'nutrition-data.js', 'nutrition-player.js', 'cell-lab-data.js', 'cell-lab.js',
   'cell-illustration.js', 'cell-sources.js', 'cell-detail-view.js',

@@ -11,6 +11,7 @@ import {homeDirectionsHTML} from '../src/platform/home-directions.mjs';
 import {materials} from '../src/platform/materials.mjs';
 import {homeFreshGridHTML} from '../src/platform/home-fresh.mjs';
 import {atlasZonesFrom,withAtlasZones} from '../src/platform/home-atlas-sky.mjs';
+import {journalDays,signSVG as changesSignSVG,DATA_URL as CHANGES_DATA_URL} from '../src/platform/home-changes-timeline.mjs';
 import {homeClaimHTML,HOME_CLAIM_ID} from '../src/platform/home-claim.mjs';
 import {confidenceLabels} from '../src/evidence/core/components.mjs';
 import {creatineClaims,creatineSources,evidenceRecordsByClaimId} from '../dist/evidence/data.js';
@@ -21,7 +22,7 @@ import {buildAtlasFoundations} from './build-atlas-foundations.mjs';
 // Дані, з яких збирається блок «Нове на сайті» (T4): ті самі модулі, що вантажать сторінки розборів, схем і журналу.
 import {STUDIES} from '../dist/research-data.js';
 import {miniInterval} from '../dist/research-chart.js';
-import {CHANGES,SCIENCE} from '../dist/changes-data.js';
+import {CHANGES,SCIENCE,TAGS} from '../dist/changes-data.js';
 import {SCENES} from '../dist/mechanisms-page.js';
 import {restoreCombined} from './combined-source.mjs';
 // Етап 3 (docs/HOME_SPLIT_PLAN.md): спершу повертаємо в dist/index.html спільний документ «головна + розбори».
@@ -60,7 +61,7 @@ if(withRoutes!==home)fs.writeFileSync(homeFile,withRoutes);
  const latest=(html.match(/<ul class="home-fresh-latest"[\s\S]*?<\/ul>/)||[''])[0];
  const featured=[...latest.matchAll(/research\.html#([a-z0-9-]+)/g)].map(match=>match[1]).find(id=>STUDIES.some(study=>study.id===id&&study.chart));
  if(!featured)throw Error('The «Останні розбори» list on the home has no write-up with a chart');
- const grid=homeFreshGridHTML({studies:STUDIES,latestStudyId:featured,changes:CHANGES,science:SCIENCE,scenes:SCENES,miniInterval});
+ const grid=homeFreshGridHTML({studies:STUDIES,latestStudyId:featured,changes:CHANGES,tags:TAGS,scenes:SCENES,miniInterval});
  let next=html.replace(/<!-- EUA_HOME_FRESH_START -->[\s\S]*?<!-- EUA_HOME_FRESH_END -->/,()=>'<!-- EUA_HOME_FRESH_START -->'+grid+'<!-- EUA_HOME_FRESH_END -->');
  // «Одне твердження наживо» під героєм (2026-11-17): збирається з тих самих записів, що й розбір креатину (dist/evidence/data.js).
  {
@@ -72,7 +73,8 @@ if(withRoutes!==home)fs.writeFileSync(homeFile,withRoutes);
  }
  // Знаки рядків (2026-11-15): «Оновлення» показує мініатюру графіка того самого розбору, що й перша картка; «Бібліотека» показує
  // стовпчик на кожну добавку зі списку бібліотеки, риска = одне розібране твердження (dist/compare-status.js). Обидва знаки з даних, не вручну.
- const signed=placeSign(placeSign(next,'FRESH',signHTML('fresh',miniInterval(STUDIES.find(study=>study.id===featured).chart))),'LIBRARY',signHTML('library',shelfSignSVG(libraryClaimCounts(next,comparisonStatus))));
+ // Знак рядка «Оновлення» з 2026-12-04 — ритм журналу змін (рішення власника «3»), той самий малюнок, що й шкала в картці В.
+ const signed=placeSign(placeSign(next,'FRESH',signHTML('fresh',changesSignSVG(journalDays(CHANGES,TAGS)))),'LIBRARY',signHTML('library',shelfSignSVG(libraryClaimCounts(next,comparisonStatus))));
  if(signed!==html)fs.writeFileSync(homeFile,signed);
 }
 {
@@ -758,4 +760,13 @@ for (const name of fs.readdirSync('dist').filter(n=>n.endsWith('.html')||['platf
  fs.writeFileSync('dist/home-claim-motion.js',fs.readFileSync('src/platform/home-claim-motion.mjs','utf8'));
  const zones=atlasZonesFrom(fs.readFileSync('dist/atlas.js','utf8'),fs.readFileSync('dist/atlas.html','utf8'));
  fs.writeFileSync('dist/home-atlas-sky.js',withAtlasZones(fs.readFileSync('src/platform/home-atlas-sky.mjs','utf8'),zones));
+}
+
+// «Шкала змін» (рішення власника 2026-12-04; docs/HOME_CHANGES_TIMELINE.md): копія чистого модуля для браузера.
+// Версію даних журналу модуль бере ту саму, що й сторінка журналу (dist/changes-page.js), інакше кеш дав би різні списки.
+{
+ const pageVersion=(fs.readFileSync('dist/changes-page.js','utf8').match(/changes-data\.js\?v=(\d+)/)||[])[1];
+ if(!pageVersion)throw Error('dist/changes-page.js must import changes-data.js with a version');
+ if(CHANGES_DATA_URL!==`./changes-data.js?v=${pageVersion}`)throw Error(`DATA_URL in src/platform/home-changes-timeline.mjs (${CHANGES_DATA_URL}) must use the journal page version v=${pageVersion}`);
+ fs.writeFileSync('dist/home-changes-timeline.js',fs.readFileSync('src/platform/home-changes-timeline.mjs','utf8'));
 }

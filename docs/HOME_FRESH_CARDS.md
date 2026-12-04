@@ -48,3 +48,7 @@
 ## Як відкотити
 
 Видалити позначки й блок у `dist/index.html` (повернути три картки з `git show e297ffd:dist/index.html`), прибрати виклик у `scripts/build-platform.mjs` і `src/platform/home-fresh.mjs`, останній блок «T4» у `dist/home-fresh.css`, `tests/home-fresh-cards.test.mjs`; перебудувати двічі. Версії `?v=` лишити піднятими.
+
+## 2026-12-04: картка В стала «Шкалою змін»
+
+Рішення власника «Все так, дуже класно». Третя картка тепер стаття зі шкалою: кожен запис журналу — крапка, кожен день — стовпчик, під шкалою найновіший день і до трьох змін посиланнями, повзунок по днях додає скрипт. На комп'ютері картка йде на всю ширину блоку під двома іншими. Генератор картки: `src/platform/home-changes-timeline.mjs` (`journalCardHTML`), стилі `dist/home-changes-timeline.css`; старі правила `.home-fresh-day`/`.home-fresh-journal`/`.home-fresh-note` у `dist/home-fresh.css` лишилися історією й більше не діють. Відкритий блок на телефоні 1330 px (межа в QA піднята з поясненням). Подробиці, виміри й як відкотити: `docs/HOME_CHANGES_TIMELINE.md`.

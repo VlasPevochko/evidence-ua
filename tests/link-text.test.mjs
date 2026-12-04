@@ -16,7 +16,8 @@ const KINDS={
   'hero-question':'//a[contains(@class,"spectrum-question")]//*[contains(@class,"spectrum-question-open")]',
   'hero-route':'//a[contains(@class,"spectrum-route-start")]',
   'route-start':'//a[contains(@class,"path-start")]',
-  'fresh':'//a[contains(@class,"home-fresh-card")]//*[contains(@class,"home-fresh-go")]',
+  // 2026-12-04: у картці «Журнал» (шкала змін) підпис стоїть на окремому посиланні «Увесь журнал змін» (a.cl-open), а не на всій картці.
+  'fresh':'//a[contains(@class,"home-fresh-card") or contains(@class,"cl-open")]//*[contains(@class,"home-fresh-go")]',
   'direction':'//a[contains(@class,"topic-card")]//*[contains(@class,"topic-open")]',
   'catalog':'//a[contains(@class,"se-cta")]'
 };

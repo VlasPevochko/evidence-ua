@@ -2,7 +2,8 @@
 // показують малюнок того, що в них лежить. Тест стежить, щоб малюнок не розійшовся з даними:
 //   маршрути: ліній стільки, скільки маршрутів, вузлів на лінії стільки, скільки кроків;
 //   бібліотека: стовпчиків стільки, скільки добавок у списку, рисок у стовпчику стільки, скільки розібраних тверджень;
-//   оновлення: та сама мініатюра графіка (miniInterval), що й у першій картці блоку «Нове на сайті».
+//   оновлення: з 2026-12-04 (рішення власника «3») — ритм журналу змін, той самий малюнок крапок, що й шкала в картці «Журнал»
+//   (src/platform/home-changes-timeline.mjs); раніше тут була мініатюра графіка першої картки, яка повторювала саму картку.
 // Також: знак декоративний (aria-hidden, без тексту в SVG), рядок лишається одним керуванням, «+» більше не малюється, друга збірка нічого не змінює.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -12,7 +13,8 @@ import {routesSignSVG,shelfSignSVG,signHTML,placeSign,libraryRoutes,libraryClaim
 import {homeLearningHTML} from '../src/platform/learning-ui.mjs';
 import {comparisonStatus} from '../dist/compare-status.js';
 import {STUDIES} from '../dist/research-data.js';
-import {miniInterval} from '../dist/research-chart.js';
+import {CHANGES,TAGS} from '../dist/changes-data.js';
+import {signSVG as changesSignSVG,journalDays} from '../src/platform/home-changes-timeline.mjs';
 
 const index=fs.readFileSync('dist/index.html','utf8'),css=fs.readFileSync('dist/home-row-signs.css','utf8');
 const count=(text,needle)=>text.split(needle).length-1;
@@ -47,14 +49,13 @@ assert(librarySummary.includes('<!-- EUA_HOME_SIGN_LIBRARY_START -->'+signHTML('
 // Це підрахунок, а не оцінка: у знаку немає кольорів рівня впевненості й жодного поділу стовпчиків на «кращі» й «гірші».
 assert.equal(new Set([...shelf.matchAll(/class="([^"]+)"/g)].map(m=>m[1])).size,4,'the shelf uses only its four neutral classes (svg, spine, mark, floor)');
 
-// 3. Оновлення: мініатюра того самого розбору, що й перша картка блоку.
-const latest=(index.match(/<ul class="home-fresh-latest"[\s\S]*?<\/ul>/)||[''])[0];
-const featured=[...latest.matchAll(/research\.html#([a-z0-9-]+)/g)].map(m=>m[1]).find(id=>STUDIES.some(s=>s.id===id&&s.chart));
-assert(featured,'the home names a write-up with a chart');
-const mini=miniInterval(STUDIES.find(s=>s.id===featured).chart);
+// 3. Оновлення (з 2026-12-04): ритм журналу змін — стовпчик на день, крапка на запис, той самий малюнок, що й шкала в картці «Журнал».
+const rhythm=changesSignSVG(journalDays(CHANGES,TAGS));
 const freshSummary=summaryOf('<details class="home-fresh-fold">');
-assert(freshSummary.includes('<!-- EUA_HOME_SIGN_FRESH_START -->'+signHTML('fresh',mini)+'<!-- EUA_HOME_SIGN_FRESH_END -->'),'the updates row carries the mini chart of the featured write-up');
-assert(index.slice(index.indexOf('<!-- EUA_HOME_FRESH_START -->'),index.indexOf('<!-- EUA_HOME_FRESH_END -->')).includes(mini),'the same mini chart stands in the first card inside the row');
+assert(freshSummary.includes('<!-- EUA_HOME_SIGN_FRESH_START -->'+signHTML('fresh',rhythm)+'<!-- EUA_HOME_SIGN_FRESH_END -->'),'the updates row carries the rhythm of the change journal');
+const dots=[...rhythm.matchAll(/<path class="cl-p-(new|tool|look)" d="([^"]+)"/g)].reduce((sum,m)=>sum+(m[2].match(/h0/g)||[]).length,0);
+assert.equal(dots,CHANGES.flatMap(day=>day.items).length,'one dot per journal record');
+assert(!index.slice(index.indexOf('<details class="home-fresh-fold">'),index.indexOf('<!-- EUA_HOME_FRESH_START -->')).includes('class="eua-mini"'),'the row sign no longer repeats the chart of the first card');
 
 // 4. Знаки декоративні, без тексту; рядок лишається одним керуванням; назви й підказки рядків не змінені.
 for(const [name,summary] of [['routes',routeSummary],['library',librarySummary],['fresh',freshSummary]]){
@@ -75,7 +76,7 @@ assert.throws(()=>routesSignSVG([3,0]),/step count/);
 assert.throws(()=>shelfSignSVG([4,1.5]),/claim count/);
 assert.throws(()=>libraryClaimCounts(index,{}),/No claim count/);
 assert.throws(()=>placeSign('<p></p>','FRESH','x'),/markers are missing/);
-assert.equal(placeSign(placeSign(index,'FRESH',signHTML('fresh',mini)),'LIBRARY',signHTML('library',shelf)),index,'placing the signs again changes nothing');
+assert.equal(placeSign(placeSign(index,'FRESH',signHTML('fresh',rhythm)),'LIBRARY',signHTML('library',shelf)),index,'placing the signs again changes nothing');
 
 // 6. Стилі: «+» і «−» більше не малюються в цих рядках, стан показує кутик; знак не менший за 30 px заввишки; без зовнішніх запитів.
 assert(index.includes('<link rel="stylesheet" href="./home-row-signs.css?v=1">'),'the stylesheet is linked with a version');

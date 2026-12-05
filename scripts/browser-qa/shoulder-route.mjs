@@ -111,8 +111,9 @@ export async function shoulderRouteFlow(browser, origin, viewport, {open, artifa
     assert.equal(await page.locator('#ex-filter-region').inputValue(),'knee');
     assert.equal(await page.locator('#ex-filter-type').inputValue(),'coordination');
     assert.match(await kneeNav.innerText(), /Крок 3 із 3/);
-    assert.equal(await page.locator('.ex-open').count(),1);
-    assert.match(await page.locator('.ex-open').getAttribute('href'), /rukhovyi-kompleks-navychky/);
+    // 2026-12-05 (карусель вправ): картка має одне посилання — назву; окреме «Відкрити →» прибрано.
+    assert.equal(await page.locator('.ex-card-title a').count(),1);
+    assert.match(await page.locator('.ex-card-title a').getAttribute('href'), /rukhovyi-kompleks-navychky/);
     await kneeNav.getByRole('link', {name:'← Попередній матеріал'}).click();
     await page.locator('#atlas-patella [data-patella-progress]').waitFor({state:'visible'});
     assert.match(await kneeNav.innerText(), /Крок 2 із 3/);

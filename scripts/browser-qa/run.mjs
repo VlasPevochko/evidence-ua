@@ -1,6 +1,6 @@
 // Browser QA for the static site. Run from the repository root:
 //   npm ci --prefix scripts/browser-qa --ignore-scripts && node scripts/browser-qa/run.mjs
-// Optional focused iteration: QA_HOME_ONLY=1 node scripts/browser-qa/run.mjs (home), QA_LENS_ONLY=1 (the home lens only), QA_ATLAS_ONLY=1 (every Atlas flow), QA_SECTIONS_ONLY=1 (search by page sections), QA_ABOUT_ONLY=1 (the About page and its cosmos animation)
+// Optional focused iteration: QA_HOME_ONLY=1 node scripts/browser-qa/run.mjs (home), QA_LENS_ONLY=1 (the home lens only), QA_ATLAS_ONLY=1 (every Atlas flow), QA_SECTIONS_ONLY=1 (search by page sections), QA_ABOUT_ONLY=1 (the About page and its cosmos animation), QA_EXERCISES_ONLY=1 (the exercise library and its carousel)
 // The default run and CI still execute every page and regression flow.
 // Uses the Chrome already installed on the machine (BROWSER_EXECUTABLE overrides the path).
 // Everything is served from a throw-away local server and third-party requests are blocked, so
@@ -308,6 +308,8 @@ async function exerciseFlow(browser, origin, viewport) {
   await page.fill('#ex-search', '');
   check(where, (await page.locator('.ex-card').count()) === total, 'clearing the search does not restore the list');
   // Arrangement: grouping adds headings, sorting reorders, neither loses an exercise.
+  // 2026-12-05 (карусель): на телефоні фільтри й порядок згорнуті в «Фільтри й порядок», тож спершу їх відкриваємо.
+  await openExerciseFilters(page);
   await page.selectOption('#ex-view', 'type');
   check(where, (await page.locator('.ex-group-heading').count()) >= 3, 'grouped view shows no type headings');
   check(where, (await page.locator('.ex-card').count()) === total, 'grouping changed the number of exercises');
@@ -349,6 +351,144 @@ async function exerciseFlow(browser, origin, viewport) {
   await page.goto(origin + '/exercises.html?e=tyaha-hanteli-v-nahyli');
   await page.waitForSelector('.ex-detail');
   check(where, page.url().endsWith('?e=tyaha-hanteli-v-nahili'), 'legacy slug is not rewritten to the canonical address');
+  await context.close();
+}
+
+// Бібліотека вправ: «Фільтри й порядок» згорнуті на телефоні (2026-12-05); відкрити, якщо закриті.
+async function openExerciseFilters(page) {
+  const filters = page.locator('.ex-filters');
+  if (!(await filters.evaluate(node => node.open))) await filters.locator(':scope > summary').click();
+}
+
+// Карусель вправ (рішення власника 2026-12-05: «думаю треба карусель зробити все ж таки»). Опис: docs/EXERCISES_CAROUSEL.md.
+async function exerciseCarouselFlow(browser, origin, viewport) {
+  const where = `exercise carousel @${viewport.name}`;
+  const phone = viewport.width <= 640;
+  let {context, page, seen} = await open(browser, origin, viewport, '/exercises.html');
+  await page.waitForSelector('.ex-card');
+  await page.waitForFunction(() => /\d/.test(document.querySelector('[data-ex-count]')?.textContent || ''));
+  const state = () => page.evaluate(() => {
+    const rail = document.querySelector('#ex-results');
+    return {
+      count: document.querySelector('[data-ex-count]').textContent,
+      on: [...document.querySelectorAll('.ex-mark.is-on')].map(mark => Number(mark.dataset.i)),
+      prev: document.querySelector('[data-ex-previous]').getAttribute('aria-disabled'),
+      next: document.querySelector('[data-ex-next]').getAttribute('aria-disabled'),
+      hidden: document.querySelector('.ex-rail-bar').hidden,
+      left: rail.scrollLeft
+    };
+  });
+  // Чекаємо, поки стрічка зупиниться: плавна прокрутка через усю стрічку триває довше за секунду.
+  const settle = () => page.waitForFunction(() => new Promise(resolve => {
+    const rail = document.querySelector('#ex-results');
+    let last = rail.scrollLeft, still = 0;
+    const tick = () => { const now = rail.scrollLeft; still = now === last ? still + 1 : 0; last = now; if (still >= 4) resolve(true); else setTimeout(tick, 60); };
+    setTimeout(tick, 60);
+  }), null, {timeout: 5000}).then(() => page.waitForTimeout(80));
+  // 1) Будова: усі 12 вправ у стрічці, одна вправа — одне посилання, шкала має рисочку на кожну вправу.
+  const total = await page.locator('.ex-card').count();
+  check(where, total === 12, `the rail shows ${total} exercises, expected 12`);
+  const links = await page.locator('.ex-card').evaluateAll(cards => cards.map(card => card.querySelectorAll('a').length));
+  check(where, links.every(n => n === 1), `one link per card (found ${links.join(',')})`);
+  check(where, (await page.locator('.ex-open').count()) === 0, 'the duplicate «Відкрити →» link is back');
+  check(where, (await page.locator('.ex-mark[data-i]').count()) === total, 'the scale has one mark per exercise');
+  check(where, (await page.locator('.ex-carousel').getAttribute('aria-roledescription')) === 'карусель', 'the carousel is announced as a carousel');
+  const geo = await page.evaluate(() => {
+    const rail = document.querySelector('#ex-results'), r = rail.getBoundingClientRect();
+    const cards = [...document.querySelectorAll('.ex-card-item')].map(node => node.getBoundingClientRect());
+    const title = document.querySelector('.ex-card-title').getBoundingClientRect();
+    const buttons = [...document.querySelectorAll('.ex-rail-btn')].map(node => node.getBoundingClientRect()).map(b => [b.width, b.height]);
+    return {overflow: document.documentElement.scrollWidth - innerWidth, scroller: rail.scrollWidth > rail.clientWidth + 50, snap: getComputedStyle(rail).scrollSnapType,
+      railLeft: r.left, railRight: r.right, first: [cards[0].left, cards[0].right], second: cards[1].left, titleBottom: title.bottom,
+      height: document.documentElement.scrollHeight, buttons};
+  });
+  check(where, geo.overflow <= 1, `the page scrolls sideways by ${geo.overflow}px`);
+  check(where, geo.scroller && /x/.test(geo.snap) && /mandatory/.test(geo.snap), `the list is a snapping rail (${geo.snap})`);
+  check(where, geo.buttons.length === 2 && geo.buttons.every(([w, h]) => w >= 44 && h >= 44), `rail buttons are 44px targets (${JSON.stringify(geo.buttons)})`);
+  check(where, geo.first[0] >= geo.railLeft - 1 && geo.first[1] <= geo.railRight + 1, 'the first card is whole on screen');
+  if (phone) {
+    check(where, geo.second < geo.railRight - 16, 'on a phone the edge of the next card shows that the row goes on');
+    // Вправи починаються на першому екрані (фільтри згорнуті), а вся сторінка — менше трьох екранів (до каруселі було ~6).
+    check(where, geo.titleBottom < viewport.height, `the first exercise title is below the first screen (${Math.round(geo.titleBottom)}px)`);
+    check(where, !(await page.locator('.ex-filters').evaluate(node => node.open)), 'on a phone the filters start folded');
+    check(where, geo.height / viewport.height <= 2.6, `the page is ${(geo.height / viewport.height).toFixed(2)} screens on a phone (limit 2.6)`);
+  } else {
+    check(where, await page.locator('.ex-filters').evaluate(node => node.open), 'on a wide screen the filters stay open');
+    check(where, geo.height / viewport.height <= 2, `the page is ${(geo.height / viewport.height).toFixed(2)} screens (limit 2)`);
+  }
+  // 2) Кнопки: на початку «назад» недоступна, «далі» гортає на те, що видно (на телефоні 1, на широкому — сторінку), лічильник і курсор шкали йдуть разом.
+  let s = await state();
+  check(where, s.prev === 'true' && s.next === 'false' && s.on[0] === 0, `start state is wrong: ${JSON.stringify(s)}`);
+  const perPage = s.on.length;
+  check(where, phone ? perPage === 1 : perPage >= 2, `${perPage} exercises are marked as in view`);
+  check(where, s.count === (perPage === 1 ? `1 / ${total}` : `1–${perPage} / ${total}`), `counter says «${s.count}»`);
+  await page.locator('[data-ex-next]').click(); await settle();
+  s = await state();
+  check(where, s.on[0] === perPage && s.left > 0 && s.prev === 'false', `«next» did not move by what is on screen: ${JSON.stringify(s)}`);
+  for (let i = 0; i < total && (await page.getAttribute('[data-ex-next]', 'aria-disabled')) !== 'true'; i++) { await page.locator('[data-ex-next]').click(); await settle(); }
+  s = await state();
+  check(where, s.on.at(-1) === total - 1 && s.next === 'true', `the end of the rail is not reached: ${JSON.stringify(s)}`);
+  check(where, await page.locator('[data-ex-next]').evaluate(node => node === document.activeElement), 'focus stays on the button at the end of the rail');
+  await page.locator('[data-ex-previous]').click(); await settle();
+  check(where, (await state()).next === 'false', '«previous» does not step back');
+  // 3) Клавіатура: стрілки й Home/End на самій стрічці.
+  await page.locator('#ex-results').focus();
+  await page.keyboard.press('Home'); await settle();
+  s = await state();
+  check(where, s.left === 0 && s.on[0] === 0 && s.prev === 'true', `Home does not return to the first exercise: ${JSON.stringify(s)}`);
+  await page.keyboard.press('ArrowRight'); await settle();
+  check(where, (await state()).on[0] === perPage, 'ArrowRight does not move the rail');
+  await page.keyboard.press('End'); await settle();
+  check(where, (await state()).on.at(-1) === total - 1, 'End does not reach the last exercise');
+  // Tab до картки поза екраном підтягує її в кадр.
+  await page.locator('#ex-results').evaluate(node => { node.scrollLeft = 0; }); await settle();
+  await page.locator('.ex-card-title a').nth(7).focus(); await settle();
+  check(where, (await state()).on.includes(7), 'a focused card is not brought into view');
+  await artifact(page, viewport, 'exercise-carousel', page.locator('.ex-carousel'));
+  // 4) Уся картка веде у вправу (посилання розтягнуте на картку), без сторонніх запитів.
+  await page.locator('#ex-results').evaluate(node => { node.scrollLeft = 0; }); await settle();
+  const href = await page.locator('.ex-card-title a').first().getAttribute('href');
+  // Справжній клік мишею в текст опису: його перекриває розтягнуте посилання назви, тож Playwright-клік по самому тексту відмовляється (і це доказ перекриття).
+  const textBox = await page.locator('.ex-card-text').first().boundingBox();
+  check(where, await page.evaluate(({x, y}) => document.elementFromPoint(x, y)?.closest('a')?.matches('.ex-card-title a'), {x: textBox.x + textBox.width / 2, y: textBox.y + textBox.height / 2}), 'the card text is not covered by the title link');
+  await page.mouse.click(textBox.x + textBox.width / 2, textBox.y + textBox.height / 2);
+  await page.waitForSelector('.ex-detail');
+  check(where, page.url().endsWith(href.replace('./', '/')), `a click on the card text did not open ${href}`);
+  check(where, seen.external.length === 0, `third-party request: ${seen.external.join(', ')}`);
+  checkBrowserHealth(where, seen);
+  await context.close();
+  // 5) Одна знайдена вправа: смуга керування не потрібна; фільтри відкриті й кажуть, скільки обрано.
+  ({context, page, seen} = await open(browser, origin, viewport, '/exercises.html?region=knee&type=coordination'));
+  await page.waitForSelector('.ex-card'); await settle();
+  check(where, (await page.locator('.ex-card').count()) === 1 && (await state()).hidden, 'one result still shows the rail controls');
+  check(where, await page.locator('.ex-filters').evaluate(node => node.open), 'active filters are folded away');
+  check(where, (await page.locator('.ex-filters-count').innerText()).trim() === 'обрано: 2', 'the summary does not say how many choices are active');
+  await context.close();
+  // 6) «За типом»: назва першої групи видна на початку стрічки, шкала має проміжки між групами, «назад» на початку недоступна.
+  ({context, page, seen} = await open(browser, origin, viewport, '/exercises.html?view=type'));
+  await page.waitForSelector('.ex-group-heading'); await settle();
+  const grouped = await page.evaluate(() => {
+    const rail = document.querySelector('#ex-results').getBoundingClientRect(), head = document.querySelector('.ex-group-heading').getBoundingClientRect();
+    return {headVisible: head.left >= rail.left - 1 && head.right <= rail.right + 1, gaps: document.querySelectorAll('.ex-mark--gap').length, groups: document.querySelectorAll('.ex-group-heading').length};
+  });
+  check(where, grouped.headVisible, 'the first group name is hidden at the start of the rail');
+  check(where, grouped.gaps === grouped.groups - 1, `the scale has ${grouped.gaps} group gaps for ${grouped.groups} groups`);
+  check(where, (await state()).prev === 'true', '«previous» is active at the start of the grouped rail');
+  await context.close();
+  // 7) Зменшений рух: стрічка переходить одразу, без плавної прокрутки.
+  ({context, page, seen} = await open(browser, origin, viewport, '/exercises.html', {contextOptions: {reducedMotion: 'reduce'}}));
+  await page.waitForSelector('.ex-card'); await settle();
+  await page.locator('[data-ex-next]').click(); await page.waitForTimeout(120);
+  const jumped = await state();
+  check(where, jumped.on[0] === perPage, `with reduced motion the rail does not jump at once: ${JSON.stringify(jumped)}`);
+  // 8) Друк: усі вправи на папері, без кнопок і шкали.
+  await page.emulateMedia({media: 'print'});
+  const print = await page.evaluate(() => {
+    const rail = document.querySelector('#ex-results');
+    const cards = [...document.querySelectorAll('.ex-card-item')].map(node => node.getBoundingClientRect());
+    return {display: getComputedStyle(rail).display, bar: getComputedStyle(document.querySelector('.ex-rail-bar')).display, inside: cards.every(b => b.left >= 0 && b.right <= innerWidth + 1)};
+  });
+  check(where, print.display === 'grid' && print.bar === 'none' && print.inside, `print layout is wrong: ${JSON.stringify(print)}`);
   await context.close();
 }
 
@@ -1508,6 +1648,7 @@ async function shareFlow(browser, origin, viewport) {
     check(where, link.origin === origin, 'the share action changed the origin');
     return link;
   }
+  await openExerciseFilters(page);
   await page.selectOption('#ex-view', 'type');
   await page.selectOption('#ex-sort', 'title');
   await page.selectOption('#ex-filter-region', 'shoulder');
@@ -6077,6 +6218,13 @@ try {
     for (const viewport of [...viewports, {name: 'mobile-narrow', width: 360, height: 780}]) await isolatedFlow(aboutFlow, browser, origin, viewport);
     for (const viewport of [...viewports, {name: 'mobile-narrow', width: 360, height: 780}]) await isolatedFlow(aboutCosmosFlow, browser, origin, viewport);
     for (const viewport of viewports) await generic(browser, origin, viewport, 'about.html');
+  } else if (process.env.QA_EXERCISES_ONLY === '1') {
+    // Швидка перевірка лише бібліотеки вправ і її каруселі (2026-12-05); повний прогін і CI виконують усе.
+    for (const viewport of viewports) await isolatedFlow(exerciseFlow, browser, origin, viewport);
+    for (const viewport of [...viewports, {name: 'mobile-narrow', width: 360, height: 780}]) await isolatedFlow(exerciseCarouselFlow, browser, origin, viewport);
+    for (const viewport of viewports) await isolatedFlow(shareFlow, browser, origin, viewport);
+    for (const viewport of shoulderViewports) await isolatedFlow((browser,origin,viewport) => shoulderRouteFlow(browser,origin,viewport,{open,artifact}), browser, origin, viewport);
+    for (const viewport of viewports) await generic(browser, origin, viewport, 'exercises.html');
   } else if (process.env.QA_MUSCLE_ONLY === '1') {
     // Швидка перевірка лише сторінки «Від м’яза до молекул» (2026-11-14); повний прогін і CI виконують усе, як і раніше.
     for (const viewport of viewports) await muscleLabFlow(browser, origin, viewport);
@@ -6102,6 +6250,7 @@ try {
     // Сторінки розборів добавок: самі сторінки й перенаправлення зі старих адрес index.html#….
     for (const viewport of viewports) await isolatedFlow(articlePagesFlow, browser, origin, viewport);
     for (const viewport of viewports) await exerciseFlow(browser, origin, viewport);
+    for (const viewport of [...viewports, {name: 'mobile-narrow', width: 360, height: 780}]) await isolatedFlow(exerciseCarouselFlow, browser, origin, viewport);
     for (const viewport of viewports) await muscleLabFlow(browser, origin, viewport);
     for (const viewport of viewports) await muscleGuideFlow(browser, origin, viewport);
     for (const viewport of [...viewports, {name: 'mobile-narrow', width: 360, height: 780}]) await isolatedFlow(muscleSignalFlow, browser, origin, viewport);

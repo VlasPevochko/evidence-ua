@@ -283,6 +283,7 @@ function selectControl(doc, id, label, options, value) {
   return el(doc, 'label', {class: 'ex-field', for: id}, [el(doc, 'span', {text: label}), select]);
 }
 
+// One link per card (2026-12-05): the title link covers the whole card (CSS ::after), so «Відкрити →» no longer repeats it.
 function card(doc, item) {
   return el(doc, 'li', {class: 'ex-card-item'}, [
     el(doc, 'article', {class: 'ex-card', 'data-content-type': item.contentType}, [
@@ -292,16 +293,108 @@ function card(doc, item) {
       ]),
       el(doc, 'p', {class: 'ex-card-text', text: item.shortDescriptionUk}),
       chips(doc, item.bodyRegions.map(r => bodyRegions[r] || r)),
-      item.equipment.length ? chips(doc, item.equipment.map(e => equipmentLabels[e] || e), 'ex-chip ex-chip--equipment') : null,
-      el(doc, 'a', {
-        class: 'ex-open', href: `./exercises.html?e=${encodeURIComponent(item.slug)}`,
-        'aria-label': `Відкрити: ${item.titleUk}`, text: 'Відкрити →'
-      })
+      item.equipment.length ? chips(doc, item.equipment.map(e => equipmentLabels[e] || e), 'ex-chip ex-chip--equipment') : null
     ])
   ].filter(Boolean));
 }
 
-export function renderIndex(doc, list, state, onChange) {
+// --- Carousel («думаю треба карусель зробити все ж таки», 2026-12-05) -----------------------
+// Pure helpers, so the arithmetic is tested without a browser; the browser part is mountRail below.
+
+// Number of non-default choices hidden in the folded «Фільтри й порядок» block (search stays visible).
+export const activeFilterCount = state =>
+  ['region', 'type', 'pattern', 'equipment', 'view', 'sort'].filter(key => state?.[key]).length;
+
+// Scale under the rail: one mark per exercise in the order shown, a gap where a type group begins.
+export function railMarks(entries) {
+  const marks = [];
+  let index = 0;
+  for (const entry of entries) {
+    if (entry.group) { if (marks.length) marks.push({gap: true}); continue; }
+    marks.push({index: index++, type: entry.item.contentType});
+  }
+  return marks;
+}
+
+// Cards in view: boxes are {left, right} relative to the rail viewport [0, width].
+// A card counts when at least 60% of it is inside; if none is (mid-swipe on a narrow screen), the card with most of itself on screen wins.
+export function visibleSpan(boxes, width) {
+  if (!boxes.length) return {first: -1, last: -1};
+  const shown = boxes.map(({left, right}) => Math.max(0, Math.min(right, width) - Math.max(left, 0)));
+  const inside = boxes.map(({left, right}, i) => shown[i] / Math.max(1, right - left) >= 0.6);
+  const first = inside.indexOf(true);
+  if (first < 0) {
+    const most = shown.reduce((best, value, i) => value > shown[best] ? i : best, 0);
+    return {first: most, last: most};
+  }
+  return {first, last: inside.lastIndexOf(true)};
+}
+
+// Buttons move by what is on screen: one card on a phone, a «page» of cards on a wide screen.
+export function stepTarget({first, last}, step, total) {
+  if (total < 1 || first < 0) return 0;
+  const page = Math.max(1, last - first + 1);
+  return step > 0 ? Math.min(total - 1, last + 1) : Math.max(0, first - page);
+}
+
+export const railCountText = ({first, last}, total) =>
+  first < 0 ? '' : first === last ? `${first + 1} / ${total}` : `${first + 1}–${last + 1} / ${total}`;
+
+// Browser behaviour of the rail: counter, scale cursor, buttons, keys. Layout comes from CSS (scroll-snap).
+function mountRail(win, {track, bar, previous, next, counter, scale}) {
+  const reduce = win.matchMedia?.('(prefers-reduced-motion: reduce)');
+  let frame = 0;
+  const cards = () => [...track.children].filter(node => node.classList.contains('ex-card-item'));
+  const measure = () => {
+    const box = track.getBoundingClientRect();
+    return visibleSpan(cards().map(node => {
+      const r = node.getBoundingClientRect();
+      return {left: r.left - box.left, right: r.right - box.left};
+    }), track.clientWidth);
+  };
+  const update = () => {
+    frame = 0;
+    const total = cards().length;
+    const overflow = track.scrollWidth > track.clientWidth + 1;
+    bar.hidden = !total || !overflow;
+    if (bar.hidden) return;
+    const span = measure();
+    counter.textContent = railCountText(span, total);
+    // aria-disabled instead of disabled: focus stays on the button at the end of the rail.
+    previous.setAttribute('aria-disabled', String(track.scrollLeft <= 1));
+    next.setAttribute('aria-disabled', String(track.scrollLeft + track.clientWidth >= track.scrollWidth - 1));
+    for (const mark of scale.children) {
+      const i = Number(mark.dataset.i);
+      mark.classList.toggle('is-on', mark.dataset.i != null && i >= span.first && i <= span.last);
+    }
+  };
+  const schedule = () => { if (!frame) frame = win.requestAnimationFrame(update); };
+  const scrollToCard = index => {
+    const list = cards();
+    if (!list[index]) return;
+    // The ends are exact (sub-pixel card positions must not leave the rail a pixel short of its start or end).
+    const left = index === 0 ? 0 : index === list.length - 1 ? track.scrollWidth
+      : track.scrollLeft + list[index].getBoundingClientRect().left - track.getBoundingClientRect().left;
+    track.scrollTo({left: Math.max(0, left), behavior: reduce?.matches ? 'auto' : 'smooth'});
+  };
+  const go = step => scrollToCard(stepTarget(measure(), step, cards().length));
+  previous.addEventListener('click', () => { if (previous.getAttribute('aria-disabled') !== 'true') go(-1); });
+  next.addEventListener('click', () => { if (next.getAttribute('aria-disabled') !== 'true') go(1); });
+  track.addEventListener('scroll', schedule, {passive: true});
+  track.addEventListener('keydown', event => {
+    if (event.target !== track) return;
+    const keys = {ArrowLeft: () => go(-1), ArrowRight: () => go(1), Home: () => scrollToCard(0), End: () => scrollToCard(cards().length - 1)};
+    if (keys[event.key]) { event.preventDefault(); keys[event.key](); }
+  });
+  win.addEventListener('resize', schedule, {passive: true});
+  return {
+    // New results start at the beginning of the rail.
+    reset() { track.scrollLeft = 0; schedule(); },
+    update: schedule
+  };
+}
+
+export function renderIndex(doc, list, state, onChange, {win} = {}) {
   const regionOptions = facetOptions(list, 'bodyRegions', bodyRegions);
   // Related Atlas material is a browsing association, not a claim that the exercise targets the knee.
   if (list.some(item => item.atlasZones?.includes('knee'))) regionOptions.push({value:'knee',label:bodyRegions.knee});
@@ -327,20 +420,38 @@ export function renderIndex(doc, list, state, onChange) {
     el(doc, 'option', {value: 'title', text: 'За назвою А–Я'})
   ]);
   sortSelect.value = state.sort || '';
-  const toolbar = el(doc, 'div', {class: 'ex-toolbar'}, [
-    status,
-    el(doc, 'div', {class: 'ex-arrange'}, [
-      el(doc, 'label', {class: 'ex-field ex-field--inline', for: 'ex-view'}, [el(doc, 'span', {text: 'Вигляд'}), viewSelect]),
-      el(doc, 'label', {class: 'ex-field ex-field--inline', for: 'ex-sort'}, [el(doc, 'span', {text: 'Сортування'}), sortSelect])
+  // Filters and order are folded on a phone, so the exercises reach the first screen; open when something is chosen or the screen is wide.
+  const compact = Boolean(win?.matchMedia?.('(max-width: 640px)').matches);
+  const chosen = el(doc, 'span', {class: 'ex-filters-count'});
+  const filters = el(doc, 'details', {class: 'ex-filters', open: activeFilterCount(state) > 0 || !compact}, [
+    el(doc, 'summary', {}, [el(doc, 'span', {text: 'Фільтри й порядок'}), chosen]),
+    el(doc, 'div', {class: 'ex-filters-body'}, [
+      ...fields.map(([id, label, options, key]) => selectControl(doc, id, label, options, state[key])),
+      el(doc, 'label', {class: 'ex-field', for: 'ex-view'}, [el(doc, 'span', {text: 'Вигляд'}), viewSelect]),
+      el(doc, 'label', {class: 'ex-field', for: 'ex-sort'}, [el(doc, 'span', {text: 'Сортування'}), sortSelect])
     ])
   ]);
-  const results = el(doc, 'ul', {class: 'ex-grid', id: 'ex-results'});
   const controls = el(doc, 'form', {class: 'ex-controls', role: 'search', 'aria-label': 'Пошук і фільтри вправ'}, [
     el(doc, 'label', {class: 'ex-field ex-field--search', for: 'ex-search'}, [el(doc, 'span', {text: 'Пошук'}), search]),
-    ...fields.map(([id, label, options, key]) => selectControl(doc, id, label, options, state[key]))
+    filters
   ]);
   controls.addEventListener('submit', event => event.preventDefault());
 
+  // The rail is still one list (cards and, in the grouped view, type headings); it scrolls sideways and snaps to cards.
+  const results = el(doc, 'ul', {class: 'ex-grid', id: 'ex-results', 'data-ex-rail': true, tabindex: '0',
+    'aria-label': 'Вправи: гортайте вбік або стрілками'});
+  const previous = el(doc, 'button', {type: 'button', class: 'ex-rail-btn', 'data-ex-previous': true, 'aria-controls': 'ex-results', 'aria-label': 'Попередні вправи'}, [
+    el(doc, 'span', {'aria-hidden': 'true', text: '←'})
+  ]);
+  const next = el(doc, 'button', {type: 'button', class: 'ex-rail-btn', 'data-ex-next': true, 'aria-controls': 'ex-results', 'aria-label': 'Наступні вправи'}, [
+    el(doc, 'span', {'aria-hidden': 'true', text: '→'})
+  ]);
+  const scale = el(doc, 'div', {class: 'ex-scale', 'aria-hidden': 'true'});
+  const counter = el(doc, 'p', {class: 'ex-rail-count', 'data-ex-count': true});
+  const bar = el(doc, 'div', {class: 'ex-rail-bar'}, [previous, scale, counter, next]);
+  const carousel = el(doc, 'section', {class: 'ex-carousel', 'aria-roledescription': 'карусель', 'aria-label': 'Вправи'}, [results, bar]);
+
+  let rail = null;
   const draw = (reflect = true) => {
     const current = {...state, q: search.value};
     for (const [id, , , key] of fields) current[key] = controls.querySelector(`#${id}`).value;
@@ -348,20 +459,31 @@ export function renderIndex(doc, list, state, onChange) {
     current.sort = sortSelect.value;
     Object.assign(state, current);
     const found = filterExercises(list, state);
-    results.replaceChildren(...arrangeExercises(found, state).map(entry => entry.item
+    const arranged = arrangeExercises(found, state);
+    results.replaceChildren(...arranged.map(entry => entry.item
       ? card(doc, entry.item)
       : el(doc, 'li', {class: 'ex-group-heading'}, [el(doc, 'h2', {text: entry.group}), el(doc, 'span', {class: 'ex-muted', text: String(entry.count)})])));
+    scale.replaceChildren(...railMarks(arranged).map(mark => mark.gap
+      ? el(doc, 'span', {class: 'ex-mark ex-mark--gap'})
+      : el(doc, 'span', {class: 'ex-mark', 'data-i': String(mark.index), 'data-content-type': mark.type})));
+    counter.textContent = railCountText({first: found.length ? 0 : -1, last: found.length ? 0 : -1}, found.length);
+    const count = activeFilterCount(state);
+    chosen.textContent = count ? `обрано: ${count}` : '';
     status.textContent = found.length
       ? `Знайдено вправ: ${found.length}`
       : 'За цими умовами вправ не знайдено. Змініть пошук або фільтри.';
+    rail?.reset();
     if (reflect) onChange?.(state);
   };
   controls.addEventListener('input', draw);
   controls.addEventListener('change', draw);
-  toolbar.addEventListener('change', draw);
   // The initial list is derived from the URL. Do not rewrite it and erase learning progress.
   draw(false);
-  return el(doc, 'div', {class: 'ex-index'}, [controls, toolbar, results]);
+  if (win?.requestAnimationFrame) {
+    rail = mountRail(win, {track: results, bar, previous, next, counter, scale});
+    win.requestAnimationFrame(rail.update);
+  }
+  return el(doc, 'div', {class: 'ex-index'}, [controls, status, carousel]);
 }
 
 export function mountExerciseLibrary(doc = document, win = window) {
@@ -392,7 +514,7 @@ export function mountExerciseLibrary(doc = document, win = window) {
   root.replaceChildren(renderIndex(doc, exercises, state, next => {
     win.history?.replaceState?.(null, '', `./exercises.html${writeState(next)}`);
     win.dispatchEvent?.(new Event('eua:locationchange'));
-  }));
+  }, {win}));
 }
 
 if (typeof document !== 'undefined' && typeof window !== 'undefined') mountExerciseLibrary();

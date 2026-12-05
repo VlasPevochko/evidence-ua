@@ -200,23 +200,101 @@ const groupHeadings = grouped.filter(e => e.group);
 assert.deepEqual(groupHeadings.map(h => [h.group, h.count]), [['Силова', 3], ['Мобільність', 3], ['Контроль руху', 3], ['Координація', 1], ['Реабілітаційна практика', 1], ['Тест або скринінг', 1]]);
 assert.equal(grouped.filter(e => e.item).length, 12, 'Grouping keeps every exercise exactly once');
 assert.equal(new Set(grouped.filter(e => e.item).map(e => e.item.slug)).size, 12);
+// 2026-12-05 (карусель): «Вигляд» і «Сортування» переїхали з окремого рядка у згорнутий блок «Фільтри й порядок» усередині форми, тож подію слухає форма.
 index.querySelector('#ex-view').value = 'type';
-index.children[1].fire('change');
+form.fire('change');
 assert.equal(results().length, 3 + 1, 'A type filter keeps only its own group heading');
 index.querySelector('#ex-filter-type').value = '';
 form.fire('change');
 assert.equal(results().length, 12 + 6, 'Grouped view adds one heading per type');
 assert.equal(changed.view, 'type');
 index.querySelector('#ex-view').value = '';
-index.children[1].fire('change');
+form.fire('change');
 assert.equal(results().length, 12);
 const cardLinks = index.find(n => n.tagName === 'a' && String(n.attrs.href).startsWith('./exercises.html?e='));
 assert(cardLinks.length >= 1 && cardLinks.every(a => a.textContent.length));
 
+// --- Carousel (рішення власника 2026-12-05: «думаю треба карусель зробити все ж таки») -------------------
+// One control per action: the title is the only link of a card (the duplicate «Відкрити →» is gone; CSS stretches the title link over the card).
+const cardNodes = index.find(n => n.attrs.class === 'ex-card');
+assert.equal(cardNodes.length, 12);
+for (const node of cardNodes) assert.equal(node.find(n => n.tagName === 'a').length, 1, 'one link per card');
+assert.equal(index.find(n => n.attrs.class === 'ex-open').length, 0, 'no second «Відкрити →» link');
+assert.equal(cardLinks.length, 12, 'one exercise, one address');
+// The rail is the same list (#ex-results), focusable and named; the carousel region and its two buttons are announced.
+const rail = index.querySelector('#ex-results');
+assert.equal(rail.tagName, 'ul');
+assert(rail.attrs['data-ex-rail'] === '' && rail.attrs.tabindex === '0' && /гортайте/.test(rail.attrs['aria-label']));
+const carouselNode = index.find(n => n.attrs.class === 'ex-carousel')[0];
+assert.equal(carouselNode.attrs['aria-roledescription'], 'карусель');
+assert(carouselNode.children.includes(rail), 'the rail lives inside the carousel region');
+const prevButton = index.find(n => n.attrs['data-ex-previous'] === '')[0], nextButton = index.find(n => n.attrs['data-ex-next'] === '')[0];
+assert(prevButton.tagName === 'button' && prevButton.attrs.type === 'button' && prevButton.attrs['aria-label'] === 'Попередні вправи' && prevButton.attrs['aria-controls'] === 'ex-results');
+assert(nextButton.tagName === 'button' && nextButton.attrs['aria-label'] === 'Наступні вправи' && nextButton.attrs['aria-controls'] === 'ex-results');
+assert.equal(index.find(n => n.tagName === 'button').length, 2, 'only the two rail buttons; no extra controls');
+// The scale is drawn from the results: one mark per exercise in the order shown, a gap where a type group begins.
+const scaleNode = index.find(n => n.attrs.class === 'ex-scale')[0];
+assert.equal(scaleNode.attrs['aria-hidden'], 'true', 'the scale repeats the counter visually; the counter is the text');
+assert.equal(scaleNode.children.length, 12);
+assert.deepEqual(scaleNode.children.map(n => n.attrs['data-i']), Array.from({length: 12}, (_, i) => String(i)));
+assert.deepEqual(lib.railMarks(lib.arrangeExercises(exercises, {view: 'type'})).filter(m => m.gap).length, 5, 'six type groups, five gaps between them');
+assert.deepEqual(lib.railMarks(lib.arrangeExercises(exercises.slice(0, 2))), [{index: 0, type: 'strength'}, {index: 1, type: 'movement_control'}]);
+assert.deepEqual(lib.railMarks([]), []);
+// Folded filters: the summary says how many choices are active; search stays outside the fold.
+const filtersNode = index.find(n => n.tagName === 'details')[0];
+assert.equal(filtersNode.attrs.class, 'ex-filters');
+assert(filtersNode.find(n => n.attrs.id === 'ex-view').length && filtersNode.find(n => n.attrs.id === 'ex-sort').length && filtersNode.find(n => n.attrs.id === 'ex-filter-region').length);
+assert.equal(filtersNode.find(n => n.attrs.id === 'ex-search').length, 0, 'search stays visible, outside the fold');
+assert.equal(filtersNode.find(n => n.tagName === 'summary')[0].textContent, 'Фільтри й порядок', 'nothing is chosen at this point');
+index.querySelector('#ex-filter-region').value = 'shoulder';
+form.fire('change');
+assert.equal(filtersNode.find(n => n.tagName === 'summary')[0].textContent, 'Фільтри й порядокобрано: 1');
+assert.equal(scaleNode.children.length, results().length, 'the scale follows the filter');
+index.querySelector('#ex-filter-region').value = '';
+form.fire('change');
+assert.equal(lib.activeFilterCount({}), 0);
+assert.equal(lib.activeFilterCount({q: 'тяга'}), 0, 'search is not hidden in the fold, so it is not counted');
+assert.equal(lib.activeFilterCount({region: 'knee', type: 'coordination', view: 'type', sort: 'title'}), 4);
+// Open by default without a browser (wide screen); folded on a phone unless a filter is active (the URL may carry one from the Atlas).
+const phoneWin = {matchMedia: query => ({matches: query === '(max-width: 640px)'})};
+const folded = lib.renderIndex(doc, exercises, {q: ''}, null, {win: phoneWin});
+assert.equal(folded.find(n => n.tagName === 'details')[0].attrs.open, undefined, 'phone: filters start folded');
+const knee = lib.renderIndex(doc, exercises, {region: 'knee', type: 'coordination'}, null, {win: phoneWin});
+assert.equal(knee.find(n => n.tagName === 'details')[0].attrs.open, '', 'phone: active filters are never folded away');
+assert.equal(filtersNode.attrs.open, '', 'wide screen: open');
+// Which cards are in view and where the buttons go (pure arithmetic; the browser part is checked by exerciseCarouselFlow).
+const boxes = [[0, 300], [312, 612], [624, 924], [936, 1236]].map(([left, right]) => ({left, right}));
+assert.deepEqual(lib.visibleSpan(boxes, 358), {first: 0, last: 0}, 'phone: one card in view, the edge of the next is not counted');
+assert.deepEqual(lib.visibleSpan(boxes, 1100), {first: 0, last: 2}, 'wide: three cards in view');
+assert.deepEqual(lib.visibleSpan(boxes.map(b => ({left: b.left - 150, right: b.right - 150})), 358), {first: 1, last: 1}, 'half a card out is not in view');
+assert.deepEqual(lib.visibleSpan(boxes.map(b => ({left: b.left - 200, right: b.right - 200})), 50), {first: 0, last: 0}, 'mid-swipe on a tiny rail: the card with most of itself on screen wins');
+assert.deepEqual(lib.visibleSpan([], 358), {first: -1, last: -1});
+assert.equal(lib.stepTarget({first: 0, last: 0}, 1, 12), 1, 'phone: next is the next card');
+assert.equal(lib.stepTarget({first: 0, last: 2}, 1, 12), 3, 'wide: next is the next page');
+assert.equal(lib.stepTarget({first: 3, last: 5}, -1, 12), 0, 'wide: previous is the previous page');
+assert.equal(lib.stepTarget({first: 9, last: 11}, 1, 12), 11, 'never past the end');
+assert.equal(lib.stepTarget({first: 1, last: 3}, -1, 12), 0, 'never before the start');
+assert.equal(lib.railCountText({first: 0, last: 0}, 12), '1 / 12');
+assert.equal(lib.railCountText({first: 3, last: 5}, 12), '4–6 / 12');
+assert.equal(lib.railCountText({first: -1, last: -1}, 0), '');
+// Styles: a snapping rail, 44px+ buttons, the next card peeks on a phone, reduced motion, print shows every card and hides the controls.
+const exCss = fs.readFileSync('dist/exercises.css', 'utf8');
+assert.match(exCss, /\.ex-grid\[data-ex-rail\]\{[^}]*overflow-x:auto[^}]*scroll-snap-type:x mandatory/);
+assert.match(exCss, /\.ex-rail-btn\{[^}]*width:48px;height:48px/);
+assert.match(exCss, /@media \(max-width:640px\)\{[^]*?--ex-slide:84%/, 'phone: one card and the edge of the next');
+assert.match(exCss, /@media \(prefers-reduced-motion:reduce\)\{\.ex-grid\[data-ex-rail\]\{scroll-behavior:auto\}/);
+assert.match(exCss, /@media print\{[^]*?\.ex-grid\[data-ex-rail\]\{display:grid;[^}]*overflow:visible\}[^]*?\.ex-rail-bar,\.ex-filters\{display:none!important\}/);
+assert.match(exCss, /\.ex-card-title a::after\{content:"";position:absolute;inset:0/, 'the title link covers the card');
+assert.match(exCss, /\.ex-rail-btn\[aria-disabled=true\]/, 'the ends of the rail use aria-disabled, so focus stays on the button');
+assert(!/\.ex-open\b/.test(exCss) && !/\.ex-toolbar\b/.test(exCss), 'no leftovers of the removed link and toolbar');
+const exJs = fs.readFileSync('dist/exercises.js', 'utf8');
+assert.match(exJs, /reduce\?\.matches \? 'auto' : 'smooth'/, 'reduced motion: the rail jumps instead of gliding');
+assert.match(exJs, /ArrowLeft[^\n]*ArrowRight[^\n]*Home[^\n]*End/, 'arrow keys, Home and End on the focused rail');
+
 // --- Page and Atlas wiring ------------------------------------------------------
 const html = fs.readFileSync('dist/exercises.html', 'utf8');
 assert(html.includes('<html lang="uk">') && html.includes('<title>') && html.includes('id="exercise-app"'));
-assert(html.includes('src="./exercises.js?v=10"') && html.includes('href="./exercises.css?v=10"')); // v7: pine recolour of the stylesheet; v9: colours moved to palette tokens (2026-10-31)
+assert(html.includes('src="./exercises.js?v=11"') && html.includes('href="./exercises.css?v=11"')); // v7: pine recolour of the stylesheet; v9: colours moved to palette tokens (2026-10-31); v11: carousel (2026-12-05)
 assert(!/<iframe/i.test(html) && !/youtube/i.test(html.replace(/<noscript>[\s\S]*?<\/noscript>/g, '')), 'No YouTube resource in the static page');
 for (const file of ['dist/exercises.css', 'dist/exercises.js', 'dist/exercises-data.js']) assert(fs.existsSync(file));
 const atlasJs = fs.readFileSync('dist/atlas.js', 'utf8');

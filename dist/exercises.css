@@ -8,19 +8,14 @@
 .ex-link:hover,.ex-link:focus-visible{text-decoration:underline}
 a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--atlas-cyan);outline-offset:2px}
 
-.ex-controls{display:grid;grid-template-columns:minmax(220px,2fr) repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:12px}
+.ex-controls{display:grid;gap:6px;margin-bottom:10px}
 .ex-field{display:grid;gap:6px;color:var(--atlas-muted);font-size:13px}
 .ex-field input,.ex-field select{width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--atlas-line);border-radius:var(--rd-12,12px);background:var(--atlas-panel);color:var(--atlas-text);font:inherit;font-size:16px}
-.ex-count{margin:0;color:var(--atlas-muted);font-size:14px}
-.ex-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin:8px 0 18px}
-.ex-arrange{display:flex;flex-wrap:wrap;gap:10px}
-.ex-field--inline{grid-template-columns:auto 1fr;align-items:center;gap:8px}
-.ex-field--inline select{min-height:38px;width:auto;padding:6px 10px}
 .ex-group-heading{grid-column:1/-1;display:flex;align-items:baseline;gap:10px;margin-top:10px;padding-bottom:6px;border-bottom:1px solid var(--atlas-line)}
 .ex-group-heading h2{margin:0;font-size:20px}
 
 .ex-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px;margin:0;padding:0;list-style:none}
-.ex-card{display:flex;flex-direction:column;gap:10px;height:100%;padding:20px;border:1px solid var(--atlas-line);border-radius:var(--rd-20,20px);background:linear-gradient(180deg,var(--atlas-panel-2),var(--atlas-panel))}
+.ex-card{position:relative;display:flex;flex-direction:column;gap:10px;height:100%;padding:20px;border:1px solid var(--atlas-line);border-radius:var(--rd-20,20px);background:linear-gradient(180deg,var(--atlas-panel-2),var(--atlas-panel))}
 .ex-card[data-content-type=strength]{border-top:3px solid var(--atlas-blue)}
 .ex-card[data-content-type=movement_control]{border-top:3px solid var(--atlas-cyan)}
 .ex-card[data-content-type=rehab_practice]{border-top:3px solid var(--atlas-amber)}
@@ -28,8 +23,12 @@ a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{ou
 .ex-card-title{margin:0;font-size:21px;line-height:1.2}
 .ex-card-title a{text-decoration:none}
 .ex-card-title a:hover,.ex-card-title a:focus-visible{text-decoration:underline}
+/* One link per card: the title link covers the whole card; its focus ring is drawn on the card edge (inside the rail, so it is not clipped). */
+.ex-card-title a::after{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit}
+.ex-card-title a:focus-visible{outline:none}
+.ex-card-title a:focus-visible::after{outline:2px solid var(--atlas-cyan);outline-offset:-2px;border-radius:var(--rd-20,20px)}
+.ex-card:hover{border-right-color:var(--atlas-cyan);border-bottom-color:var(--atlas-cyan);border-left-color:var(--atlas-cyan)}
 .ex-card-text{margin:0;color:var(--c-bccbc3,#bccbc3);line-height:1.5}
-.ex-open{margin-top:auto;padding-top:6px;color:var(--atlas-cyan);font-weight:700;text-decoration:none}
 .ex-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
 .ex-chip{padding:4px 10px;border:1px solid var(--c-334b45,#334b45);border-radius:var(--rd-999,999px);color:var(--c-d2ded8,#d2ded8);font-size:12px}
 .ex-chip--equipment{border-color:var(--c-5a4a2a,#5a4a2a);color:#ffd699}
@@ -73,9 +72,6 @@ a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{ou
 
 @media (max-width:640px){
   .ex-card-text{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-  .ex-arrange{width:100%}
-  .ex-field--inline{flex:1 1 100%}
-  .ex-field--inline select{width:100%}
   /* This page only: a compact shared navigation, tools in one scrollable row instead of three stacked buttons. */
   body:has(#exercise-app) .eua-platform-nav{padding:6px 14px}
   body:has(#exercise-app) .eua-platform-nav a{min-height:36px;padding:4px 10px}
@@ -84,9 +80,59 @@ a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{ou
   body:has(#exercise-app) .eua-tools>*{flex:0 0 auto;min-height:36px;padding:6px 12px;white-space:nowrap;overflow-wrap:normal}
   .ex-page{padding:24px 0 36px}
   .ex-section{padding:16px}
-  .ex-controls{grid-template-columns:1fr 1fr}
-  .ex-field--search{grid-column:1/-1}
   .ex-pager{grid-template-columns:1fr}
   .ex-pager-next{text-align:left}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+/* Карусель вправ (рішення власника 2026-12-05: «думаю треба карусель зробити все ж таки»). Опис і межі: docs/EXERCISES_CAROUSEL.md.
+   Стрічка — той самий список (#ex-results), що гортається вбік і зупиняється на картках; шкала під нею — по рисці на вправу, курсор показує, які видно. */
+.ex-count{margin:4px 0 8px;color:var(--atlas-muted);font-size:14px}
+.ex-filters>summary{display:flex;align-items:center;gap:10px;min-height:44px;color:var(--atlas-text);font-size:15px;font-weight:700;cursor:pointer;list-style:none}
+.ex-filters>summary::-webkit-details-marker{display:none}
+.ex-filters>summary::after{content:"";flex:none;box-sizing:border-box;width:9px;height:9px;margin:-4px 6px 0 auto;border:solid var(--atlas-cyan);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);transition:transform .2s ease,margin-top .2s ease}
+.ex-filters[open]>summary::after{margin-top:4px;transform:rotate(-135deg)}
+.ex-filters-count{color:var(--atlas-cyan);font-size:13px;font-weight:400}
+.ex-filters-body{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;padding:2px 0 6px}
+
+.ex-carousel{margin:0}
+.ex-grid[data-ex-rail]{--ex-gap:16px;--ex-slide:calc((100% - 2 * var(--ex-gap)) / 3);display:flex;align-items:stretch;gap:var(--ex-gap);overflow-x:auto;overflow-y:hidden;padding:2px 0 12px;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none}
+.ex-grid[data-ex-rail]::-webkit-scrollbar{display:none}
+.ex-grid[data-ex-rail]:focus-visible{outline:2px solid var(--atlas-cyan);outline-offset:2px}
+.ex-grid[data-ex-rail]>.ex-card-item{flex:0 0 var(--ex-slide);min-width:0;scroll-snap-align:start}
+.ex-grid[data-ex-rail] .ex-card-text{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+/* In the grouped view a type heading is a narrow chapter mark between cards; it is a stop too, so the first group name is not hidden at the start. */
+.ex-grid[data-ex-rail]>.ex-group-heading{flex:0 0 9rem;flex-direction:column;justify-content:flex-start;align-items:flex-start;gap:4px;margin:0;padding:22px 0 0 14px;border-bottom:0;border-left:1px solid var(--atlas-line);scroll-snap-align:start}
+.ex-grid[data-ex-rail]>.ex-group-heading h2{font-size:17px;line-height:1.2;overflow-wrap:anywhere}
+
+.ex-rail-bar{display:flex;align-items:center;gap:12px;margin-top:2px}
+.ex-rail-bar[hidden]{display:none}
+.ex-rail-btn{display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;padding:0;border:1px solid var(--atlas-line);border-radius:var(--rd-12,12px);background:var(--atlas-panel);color:var(--atlas-text);font:inherit;font-size:20px;line-height:1;cursor:pointer;transition:border-color .18s,color .18s}
+.ex-rail-btn:hover:not([aria-disabled=true]){border-color:var(--atlas-cyan);color:var(--atlas-cyan)}
+.ex-rail-btn[aria-disabled=true]{opacity:.4;cursor:default}
+.ex-rail-count{flex:0 0 auto;min-width:4.6em;margin:0;color:var(--atlas-muted);font-size:13px;font-variant-numeric:tabular-nums;text-align:center}
+/* Scale: a baseline with a tick per exercise; the exercises in view rise as the cursor. A wider gap marks where a type group begins. */
+.ex-scale{position:relative;display:flex;flex:1;align-items:center;gap:3px;min-width:0;height:28px}
+.ex-scale::before{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:var(--atlas-line)}
+.ex-mark{position:relative;flex:1 1 0;height:100%}
+.ex-mark::before{content:"";position:absolute;left:50%;top:50%;width:1.5px;height:8px;background:var(--atlas-muted);transform:translate(-50%,-50%);transition:height .2s ease,background-color .2s ease}
+.ex-mark.is-on::before{width:2px;height:22px;background:var(--atlas-cyan)}
+.ex-mark--gap{flex:0 0 8px}
+.ex-mark--gap::before{display:none}
+
+@media (max-width:900px){.ex-grid[data-ex-rail]{--ex-slide:calc((100% - var(--ex-gap)) / 2)}}
+@media (max-width:640px){
+  /* Phone: one card and the edge of the next one, so it is clear the row goes on. */
+  .ex-grid[data-ex-rail]{--ex-gap:12px;--ex-slide:84%}
+  .ex-grid[data-ex-rail] .ex-card-text{-webkit-line-clamp:3}
+  .ex-grid[data-ex-rail]>.ex-group-heading{flex-basis:7.5rem;padding-left:12px}
+  .ex-grid[data-ex-rail]>.ex-group-heading h2{font-size:15px}
+  .ex-filters-body{grid-template-columns:1fr 1fr}
+}
+@media (prefers-reduced-motion:reduce){.ex-grid[data-ex-rail]{scroll-behavior:auto}.ex-mark::before,.ex-rail-btn,.ex-filters>summary::after{transition:none}}
+/* Print: every exercise on paper, no rail controls. */
+@media print{
+  .ex-grid[data-ex-rail]{display:grid;grid-template-columns:1fr 1fr;overflow:visible}
+  .ex-grid[data-ex-rail] .ex-card-text{display:block;-webkit-line-clamp:unset;overflow:visible}
+  .ex-rail-bar,.ex-filters{display:none!important}
+}

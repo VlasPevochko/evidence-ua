@@ -5751,11 +5751,16 @@ async function homeChangesTimelineFlow(browser, origin, viewport, {reduced = fal
       if (data) check(where, s.day === data[0].date && JSON.stringify(s.items.map(({title, href}) => ({title, href}))) === JSON.stringify(dayItems(0)), `the list shows the changes of that day (${s.day})`);
       await page.keyboard.press('ArrowRight'); await page.waitForTimeout(350); s = await state();
       check(where, s.range.value === 1 && (!data || s.day === data[1].date), 'an arrow moves one day');
-      // Дотик: натиснути на шкалу над третім днем.
-      const target = {x: centre(s, 2), y: s.strip.top + s.strip.height * 0.5};
+      // Дотик: натиснути на шкалу над днем, що стоїть далі за ширину повзунка від вибраного.
+      // 2026-12-09: раніше тест натискав на сусідній (третій) день. Коли в журналі стало 24 дні, на 360 px сусідні дні стоять ближче за половину
+      // повзунка (11 px), і дотик туди браузер віддає самому повзунку (це звичайна поведінка нативного повзунка, а не помилка шкали).
+      // Тож беремо перший день, до центру якого від вибраного більше за ширину повзунка: тест не ламається з кожним новим днем журналу.
+      const spacing = (s.strip.width - s.th) / (s.n - 1);
+      const pick = Math.min(s.n - 1, s.range.value + Math.max(1, Math.ceil(s.th / spacing)));
+      const target = {x: centre(s, pick), y: s.strip.top + s.strip.height * 0.5};
       if (viewport.hasTouch) await page.touchscreen.tap(target.x, target.y); else await page.mouse.click(target.x, target.y);
       await page.waitForTimeout(350); s = await state();
-      check(where, s.range.value === 2 && (!data || s.day === data[2].date), `a tap on the timeline picks the day under the finger (${s.range.value})`);
+      check(where, s.range.value === pick && (!data || s.day === data[pick].date), `a tap on the timeline picks the day under the finger (${s.range.value}, expected ${pick})`);
       if (!reduced) await artifact(page, viewport, 'home-changes-timeline', page.locator('.home-fresh-card--journal'));
     }
     checkBrowserHealth(where, seen);

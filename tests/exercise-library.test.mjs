@@ -335,9 +335,10 @@ assert.match(exCss, /@media print\{[^]*?\.ex-grid\[data-ex-rail\]\{display:grid;
 assert.match(exCss, /\.ex-card-frame\{[^}]*aspect-ratio:1\/1;object-fit:cover[^}]*mask-image:linear-gradient\(to bottom,#000 55%,transparent 92%\)/);
 assert.match(exCss, /\.ex-card-body\{[^}]*margin-top:-30px/);
 // Свій колір для кожного виду (рішення власника 2026-12-09: «давай поки колір хай так буде»): токен космосу з запасним значенням для «Зеленого».
+// Лайм координації tokenize.mjs загортає ще й у var(--c-b9ef8f, …), як усі сосново-зелені літерали; регулярний вираз це допускає.
 const typeHues = {strength: 'strength', mobility: 'mobility', movement_control: 'control', coordination: 'coordination', rehab_practice: 'rehab', screen_or_test: 'test'};
 for (const [type, token] of Object.entries(typeHues)) {
-  assert.match(exCss, new RegExp(`\\.ex-card\\[data-content-type=${type}\\]\\{--ex-hue:var\\(--ex-t-${token},#[0-9a-f]{6}\\)\\}`), `hue for ${type}`);
+  assert.match(exCss, new RegExp(`\\.ex-card\\[data-content-type=${type}\\]\\{--ex-hue:var\\(--ex-t-${token},(?:var\\(--c-[0-9a-f]{6},)?#[0-9a-f]{6}\\)+\\}`), `hue for ${type}`);
   assert(data.contentTypes[type], `${type} is a real content type`);
 }
 const cosmicExtras = fs.readFileSync('src/palette/cosmic-extras.css', 'utf8');

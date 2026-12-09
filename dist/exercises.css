@@ -21,7 +21,7 @@ a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{ou
 .ex-card[data-content-type=strength]{--ex-hue:var(--ex-t-strength,#d1a5ff)}
 .ex-card[data-content-type=mobility]{--ex-hue:var(--ex-t-mobility,#8fe6ff)}
 .ex-card[data-content-type=movement_control]{--ex-hue:var(--ex-t-control,#ff9fe0)}
-.ex-card[data-content-type=coordination]{--ex-hue:var(--ex-t-coordination,#b9ef8f)}
+.ex-card[data-content-type=coordination]{--ex-hue:var(--ex-t-coordination,var(--c-b9ef8f,#b9ef8f))}
 .ex-card[data-content-type=rehab_practice]{--ex-hue:var(--ex-t-rehab,#ffc98a)}
 .ex-card[data-content-type=screen_or_test]{--ex-hue:var(--ex-t-test,#d4cde0)}
 .ex-card .ex-eyebrow{margin:0;color:var(--ex-hue)}
@@ -112,7 +112,7 @@ a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{ou
 .ex-grid[data-ex-rail]::-webkit-scrollbar{display:none}
 .ex-grid[data-ex-rail]:focus-visible{outline:2px solid var(--atlas-cyan);outline-offset:2px}
 .ex-grid[data-ex-rail]>.ex-card-item{position:relative;display:flex;flex:0 0 var(--ex-slide);min-width:0;scroll-snap-align:center;scroll-snap-stop:always}
-.ex-grid[data-ex-rail] .ex-card{flex:1;height:auto;transform-origin:50% 50%;box-shadow:0 18px 40px -18px #000000cc}
+.ex-grid[data-ex-rail] .ex-card{flex:1;height:auto;transform-origin:50% 50%;box-shadow:var(--sd-card,0 18px 40px -18px #000000cc)}
 .ex-grid[data-ex-rail] .ex-card-text{display:block;-webkit-line-clamp:unset;overflow:visible}
 /* Cards under the top one do not catch taps; the tap belongs to the card on top. */
 .ex-grid[data-ex-rail]>.ex-card-item[data-deck-under]{pointer-events:none}

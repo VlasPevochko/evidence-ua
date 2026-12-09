@@ -203,10 +203,13 @@ assert.equal(new Set(grouped.filter(e => e.item).map(e => e.item.slug)).size, 12
 // 2026-12-05 (карусель): «Вигляд» і «Сортування» переїхали з окремого рядка у згорнутий блок «Фільтри й порядок» усередині форми, тож подію слухає форма.
 index.querySelector('#ex-view').value = 'type';
 form.fire('change');
-assert.equal(results().length, 3 + 1, 'A type filter keeps only its own group heading');
+// 2026-12-09 (колода): у колоді немає карток-заголовків груп; назва виду стоїть на кожній картці, проміжки між видами показує шкала.
+assert.equal(results().length, 3, 'A type filter keeps its three cards and adds no heading card');
 index.querySelector('#ex-filter-type').value = '';
 form.fire('change');
-assert.equal(results().length, 12 + 6, 'Grouped view adds one heading per type');
+assert.equal(results().length, 12, 'Grouped view orders the cards by type and adds no heading cards');
+const groupedTypes = results().map(item => item.children[0].attrs['data-content-type']);
+assert.equal(groupedTypes.filter((type, i) => type !== groupedTypes[i - 1]).length, new Set(groupedTypes).size, 'each type is one unbroken run of cards');
 assert.equal(changed.view, 'type');
 index.querySelector('#ex-view').value = '';
 form.fire('change');
@@ -221,6 +224,36 @@ assert.equal(cardNodes.length, 12);
 for (const node of cardNodes) assert.equal(node.find(n => n.tagName === 'a').length, 1, 'one link per card');
 assert.equal(index.find(n => n.attrs.class === 'ex-open').length, 0, 'no second «Відкрити →» link');
 assert.equal(cardLinks.length, 12, 'one exercise, one address');
+// Deck card (2026-12-09: «2 варіант», «треба кадр з відео»): кадр з відео автора зверху, вид, назва, опис і один рядок «Де працює».
+// Кадр лежить на самому сайті (scripts/make-exercise-frames.py з src/exercises/frames/), тож до кліку нічого не йде на YouTube.
+for (const [i, node] of cardNodes.entries()) {
+  const frame = node.find(n => n.tagName === 'img');
+  assert.equal(frame.length, 1, 'one frame per card');
+  assert.equal(frame[0].attrs.class, 'ex-card-frame');
+  assert.equal(frame[0].attrs.alt, '', 'the frame is decorative: the title link names the exercise');
+  assert(/^\.\/exercise-frames\/[\w-]{11}\.webp$/.test(frame[0].attrs.src), `a local frame: ${frame[0].attrs.src}`);
+  assert.equal(frame[0].attrs.loading, i < 4 ? 'eager' : 'lazy', 'the first cards of the deck load at once, the rest lazily');
+  assert(frame[0].attrs.width === '405' && frame[0].attrs.height === '720', 'the frame reserves its space');
+  assert.equal(node.find(n => n.attrs.class === 'ex-card-where').length, 1, 'regions as one plain line');
+  // У справжньому DOM append() приймає рядок як текст; тестовий DOM зберігає його як є, тож дивимось на перший дочірній вузол.
+  assert.equal(node.find(n => n.attrs.class === 'ex-card-where')[0].children[0], 'Де працює: ');
+  assert.equal(node.find(n => n.attrs.class === 'ex-chips').length, 0, 'no button-like chips in a deck card');
+  assert(data.contentTypes[node.attrs['data-content-type']], 'the card carries its type for the colour');
+}
+for (const exercise of exercises) {
+  const src = lib.frameSrc(exercise);
+  assert.equal(src, `./exercise-frames/${exercise.media.videoId}.webp`);
+  const file = path.join('dist', src);
+  assert(fs.existsSync(file), `frame file for ${exercise.slug}`);
+  assert(fs.statSync(file).size < 70 * 1024, `${file} stays light (${fs.statSync(file).size} bytes)`);
+  assert(fs.existsSync(`src/exercises/frames/${exercise.media.videoId}.jpg`), `the source frame of ${exercise.slug} is kept`);
+}
+assert.equal(lib.frameSrc({media: {videoId: 'not an id'}}), '', 'no frame for a broken id');
+assert.equal(lib.frameSrc({}), '');
+const deckRow = lib.findExercise(exercises, 'tyaha-hanteli-v-nahili');
+assert.equal(lib.whereText(deckRow), deckRow.bodyRegions.map(key => bodyRegions[key]).join(', ').toLocaleLowerCase('uk'));
+assert.equal(lib.equipmentText({equipment: []}), '');
+assert.equal(lib.whereText({bodyRegions: ['unknown_key']}), 'unknown_key', 'an unknown key is shown as is, not dropped');
 // The rail is the same list (#ex-results), focusable and named; the carousel region and its two buttons are announced.
 const rail = index.querySelector('#ex-results');
 assert.equal(rail.tagName, 'ul');
@@ -229,8 +262,9 @@ const carouselNode = index.find(n => n.attrs.class === 'ex-carousel')[0];
 assert.equal(carouselNode.attrs['aria-roledescription'], 'карусель');
 assert(carouselNode.children.includes(rail), 'the rail lives inside the carousel region');
 const prevButton = index.find(n => n.attrs['data-ex-previous'] === '')[0], nextButton = index.find(n => n.attrs['data-ex-next'] === '')[0];
-assert(prevButton.tagName === 'button' && prevButton.attrs.type === 'button' && prevButton.attrs['aria-label'] === 'Попередні вправи' && prevButton.attrs['aria-controls'] === 'ex-results');
-assert(nextButton.tagName === 'button' && nextButton.attrs['aria-label'] === 'Наступні вправи' && nextButton.attrs['aria-controls'] === 'ex-results');
+// 2026-12-09 (колода): кнопки кладуть зверху одну картку й на телефоні, і на комп'ютері, тож підписи в однині.
+assert(prevButton.tagName === 'button' && prevButton.attrs.type === 'button' && prevButton.attrs['aria-label'] === 'Попередня вправа' && prevButton.attrs['aria-controls'] === 'ex-results');
+assert(nextButton.tagName === 'button' && nextButton.attrs['aria-label'] === 'Наступна вправа' && nextButton.attrs['aria-controls'] === 'ex-results');
 assert.equal(index.find(n => n.tagName === 'button').length, 2, 'only the two rail buttons; no extra controls');
 // The scale is drawn from the results: one mark per exercise in the order shown, a gap where a type group begins.
 const scaleNode = index.find(n => n.attrs.class === 'ex-scale')[0];
@@ -262,39 +296,66 @@ assert.equal(folded.find(n => n.tagName === 'details')[0].attrs.open, undefined,
 const knee = lib.renderIndex(doc, exercises, {region: 'knee', type: 'coordination'}, null, {win: phoneWin});
 assert.equal(knee.find(n => n.tagName === 'details')[0].attrs.open, '', 'phone: active filters are never folded away');
 assert.equal(filtersNode.attrs.open, '', 'wide screen: open');
-// Which cards are in view and where the buttons go (pure arithmetic; the browser part is checked by exerciseCarouselFlow).
-const boxes = [[0, 300], [312, 612], [624, 924], [936, 1236]].map(([left, right]) => ({left, right}));
-assert.deepEqual(lib.visibleSpan(boxes, 358), {first: 0, last: 0}, 'phone: one card in view, the edge of the next is not counted');
-assert.deepEqual(lib.visibleSpan(boxes, 1100), {first: 0, last: 2}, 'wide: three cards in view');
-assert.deepEqual(lib.visibleSpan(boxes.map(b => ({left: b.left - 150, right: b.right - 150})), 358), {first: 1, last: 1}, 'half a card out is not in view');
-assert.deepEqual(lib.visibleSpan(boxes.map(b => ({left: b.left - 200, right: b.right - 200})), 50), {first: 0, last: 0}, 'mid-swipe on a tiny rail: the card with most of itself on screen wins');
-assert.deepEqual(lib.visibleSpan([], 358), {first: -1, last: -1});
-assert.equal(lib.stepTarget({first: 0, last: 0}, 1, 12), 1, 'phone: next is the next card');
-assert.equal(lib.stepTarget({first: 0, last: 2}, 1, 12), 3, 'wide: next is the next page');
-assert.equal(lib.stepTarget({first: 3, last: 5}, -1, 12), 0, 'wide: previous is the previous page');
-assert.equal(lib.stepTarget({first: 9, last: 11}, 1, 12), 11, 'never past the end');
-assert.equal(lib.stepTarget({first: 1, last: 3}, -1, 12), 0, 'never before the start');
+// Deck arithmetic (2026-12-09, «2 варіант»). visibleSpan і stepTarget прибрано разом із рядом карток: у колоді зверху завжди одна картка,
+// тож «що видно» і «куди гортати» дає одне число, deckIndex. Рух у браузері перевіряє exerciseCarouselFlow.
+const near = (a, b) => Math.abs(a - b) < 1e-9;
+const top = lib.deckPose(0, 286);
+assert(near(top.x, 0) && near(top.rotate, 0) && near(top.scale, 1) && top.opacity === 1 && top.onTop, 'the top card lies flat');
+const second = lib.deckPose(1, 286);
+assert(near(second.x, -286 + 12) && near(second.rotate, 1.8) && near(second.scale, 0.955) && second.opacity === 1 && !second.onTop, 'the next card is pulled back under the top one and peeks out');
+assert.deepEqual(lib.deckPose(5, 286).opacity, 0, 'cards deep in the stack are not drawn');
+assert(near(lib.deckPose(3.5, 286).rotate, lib.deckPose(3, 286).rotate), 'the fan stops at the third card');
+assert(near(lib.deckPose(2, 286).x - lib.deckPose(2, 300).x, -2 * 286 + 2 * 300), 'the stack follows the measured step');
+const gone = lib.deckPose(-1, 286);
+assert(gone.opacity === 0 && !gone.onTop && gone.rotate < 0, 'a swiped card turns away and fades');
+assert.equal(lib.deckPose(-0.3, 286).opacity, 1, 'the leaving card stays opaque (no see-through text) until it is mostly gone');
+// Регресія 2026-12-09: ширина картки в частках пікселя лишала зверху картку на p ≈ −0,01, і вона переставала ловити дотик.
+assert(lib.deckPose(-0.012, 286).onTop && lib.deckPose(0.4, 286).onTop && !lib.deckPose(-0.6, 286).onTop && !lib.deckPose(0.6, 286).onTop, 'on top within half a card either way');
+assert.equal(lib.deckIndex(0, 286, 12), 0);
+assert.equal(lib.deckIndex(286 * 3 + 100, 286, 12), 3, 'the nearest snapped card');
+assert.equal(lib.deckIndex(286 * 3 + 160, 286, 12), 4);
+assert.equal(lib.deckIndex(1e6, 286, 12), 11, 'never past the end');
+assert.equal(lib.deckIndex(-20, 286, 12), 0, 'never before the start (overscroll)');
+assert.equal(lib.deckIndex(500, 0, 12), 11, 'a zero step does not divide by zero');
+assert.equal(lib.deckIndex(0, 286, 0), -1, 'no cards, no top card');
 assert.equal(lib.railCountText({first: 0, last: 0}, 12), '1 / 12');
 assert.equal(lib.railCountText({first: 3, last: 5}, 12), '4–6 / 12');
 assert.equal(lib.railCountText({first: -1, last: -1}, 0), '');
-// Styles: a snapping rail, 44px+ buttons, the next card peeks on a phone, reduced motion, print shows every card and hides the controls.
+// Styles: a snapping deck, 44px+ buttons, cards under the stack ignore taps, reduced motion, print shows every card and hides the controls.
+// 2026-12-09 (колода): одна ширина картки від ширини колоди (cqw, бо відсоток рахувався б від поля з відступами), картка прилипає до центру.
 const exCss = fs.readFileSync('dist/exercises.css', 'utf8');
-assert.match(exCss, /\.ex-grid\[data-ex-rail\]\{[^}]*overflow-x:auto[^}]*scroll-snap-type:x mandatory/);
+assert.match(exCss, /\.ex-carousel\{[^}]*container-type:inline-size/);
+assert.match(exCss, /\.ex-grid\[data-ex-rail\]\{--ex-slide:min\(360px,80cqw\);[^}]*overflow-x:auto[^}]*padding:20px calc\(\(100cqw - var\(--ex-slide\)\) \/ 2\) 26px;scroll-snap-type:x mandatory/);
+assert.match(exCss, /\.ex-card-item\{[^}]*scroll-snap-align:center;scroll-snap-stop:always/, 'one card per swipe, snapped to the centre');
+assert.match(exCss, /\.ex-card-item\[data-deck-under\]\{pointer-events:none\}/, 'the tap belongs to the card on top');
 assert.match(exCss, /\.ex-rail-btn\{[^}]*width:48px;height:48px/);
-assert.match(exCss, /@media \(max-width:640px\)\{[^]*?--ex-slide:84%/, 'phone: one card and the edge of the next');
-assert.match(exCss, /@media \(prefers-reduced-motion:reduce\)\{\.ex-grid\[data-ex-rail\]\{scroll-behavior:auto\}/);
-assert.match(exCss, /@media print\{[^]*?\.ex-grid\[data-ex-rail\]\{display:grid;[^}]*overflow:visible\}[^]*?\.ex-rail-bar,\.ex-filters\{display:none!important\}/);
+assert.match(exCss, /@media \(prefers-reduced-motion:reduce\)\{\.ex-grid\[data-ex-rail\]\{gap:12px;scroll-behavior:auto\}/, 'no motion: a flat row with a gap');
+assert.match(exCss, /@media print\{[^]*?\.ex-grid\[data-ex-rail\]\{display:grid;[^}]*overflow:visible[^}]*\}[^]*?\.ex-card\{transform:none!important;opacity:1!important[^]*?\.ex-card-frame\{display:none\}[^]*?\.ex-rail-bar,\.ex-filters\{display:none!important\}/);
+// Кадр згасає донизу, а текст картки починається там, де кадр уже майже згас (контраст на кожній картці міряє Browser QA).
+assert.match(exCss, /\.ex-card-frame\{[^}]*aspect-ratio:1\/1;object-fit:cover[^}]*mask-image:linear-gradient\(to bottom,#000 55%,transparent 92%\)/);
+assert.match(exCss, /\.ex-card-body\{[^}]*margin-top:-30px/);
+// Свій колір для кожного виду (рішення власника 2026-12-09: «давай поки колір хай так буде»): токен космосу з запасним значенням для «Зеленого».
+const typeHues = {strength: 'strength', mobility: 'mobility', movement_control: 'control', coordination: 'coordination', rehab_practice: 'rehab', screen_or_test: 'test'};
+for (const [type, token] of Object.entries(typeHues)) {
+  assert.match(exCss, new RegExp(`\\.ex-card\\[data-content-type=${type}\\]\\{--ex-hue:var\\(--ex-t-${token},#[0-9a-f]{6}\\)\\}`), `hue for ${type}`);
+  assert(data.contentTypes[type], `${type} is a real content type`);
+}
+const cosmicExtras = fs.readFileSync('src/palette/cosmic-extras.css', 'utf8');
+for (const token of Object.values(typeHues)) assert.match(cosmicExtras, new RegExp(`html:not\\(\\[data-palette="green"\\]\\)\\{[^}]*--ex-t-${token}:#`), `cosmic token --ex-t-${token}`);
+assert(fs.readFileSync('dist/palette-cosmic.css', 'utf8').includes('--ex-t-strength:'), 'the palette build carries the deck colours');
 assert.match(exCss, /\.ex-card-title a::after\{content:"";position:absolute;inset:0/, 'the title link covers the card');
 assert.match(exCss, /\.ex-rail-btn\[aria-disabled=true\]/, 'the ends of the rail use aria-disabled, so focus stays on the button');
 assert(!/\.ex-open\b/.test(exCss) && !/\.ex-toolbar\b/.test(exCss), 'no leftovers of the removed link and toolbar');
 const exJs = fs.readFileSync('dist/exercises.js', 'utf8');
-assert.match(exJs, /reduce\?\.matches \? 'auto' : 'smooth'/, 'reduced motion: the rail jumps instead of gliding');
+assert.match(exJs, /smooth && !reduce\?\.matches \? 'smooth' : 'auto'/, 'reduced motion: the deck jumps instead of gliding');
+assert.match(exJs, /if \(still\) \{[^]*?face\.style\.transform = face\.style\.opacity = item\.style\.zIndex = ''/, 'reduced motion: no stack, no turn');
+assert.match(exJs, /addEventListener\('focusin'/, 'Tab to a card under the stack brings it on top');
 assert.match(exJs, /ArrowLeft[^\n]*ArrowRight[^\n]*Home[^\n]*End/, 'arrow keys, Home and End on the focused rail');
 
 // --- Page and Atlas wiring ------------------------------------------------------
 const html = fs.readFileSync('dist/exercises.html', 'utf8');
 assert(html.includes('<html lang="uk">') && html.includes('<title>') && html.includes('id="exercise-app"'));
-assert(html.includes('src="./exercises.js?v=11"') && html.includes('href="./exercises.css?v=11"')); // v7: pine recolour of the stylesheet; v9: colours moved to palette tokens (2026-10-31); v11: carousel (2026-12-05)
+assert(html.includes('src="./exercises.js?v=12"') && html.includes('href="./exercises.css?v=12"')); // v7: pine recolour of the stylesheet; v9: colours moved to palette tokens (2026-10-31); v11: carousel (2026-12-05); v12: deck with video frames (2026-12-09)
 assert(!/<iframe/i.test(html) && !/youtube/i.test(html.replace(/<noscript>[\s\S]*?<\/noscript>/g, '')), 'No YouTube resource in the static page');
 for (const file of ['dist/exercises.css', 'dist/exercises.js', 'dist/exercises-data.js']) assert(fs.existsSync(file));
 const atlasJs = fs.readFileSync('dist/atlas.js', 'utf8');

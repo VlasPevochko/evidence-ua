@@ -283,19 +283,38 @@ function selectControl(doc, id, label, options, value) {
   return el(doc, 'label', {class: 'ex-field', for: id}, [el(doc, 'span', {text: label}), select]);
 }
 
+// A frame from the author's own video (decision 2026-12-09: «треба кадр з відео»). The file lies on the site
+// (scripts/make-exercise-frames.py), so nothing is requested from YouTube before a click.
+export const frameSrc = item => isValidVideoId(item?.media?.videoId) ? `./exercise-frames/${item.media.videoId}.webp` : '';
+// «Де працює: плече, лопатка» — the regions and equipment as one plain line instead of button-like chips.
+export const whereText = (item, labels = bodyRegions) =>
+  (item?.bodyRegions || []).map(key => labels[key] || key).join(', ').toLocaleLowerCase('uk');
+export const equipmentText = (item, labels = equipmentLabels) =>
+  (item?.equipment || []).map(key => labels[key] || key).join(', ').toLocaleLowerCase('uk');
+
 // One link per card (2026-12-05): the title link covers the whole card (CSS ::after), so «Відкрити →» no longer repeats it.
-function card(doc, item) {
+// Deck card (2026-12-09, «2 варіант»): the frame on top, the type in its own colour (CSS), the regions as one line.
+function card(doc, item, index = 0) {
+  const src = frameSrc(item);
+  const kit = equipmentText(item);
   return el(doc, 'li', {class: 'ex-card-item'}, [
     el(doc, 'article', {class: 'ex-card', 'data-content-type': item.contentType}, [
-      el(doc, 'p', {class: 'ex-eyebrow', text: contentTypes[item.contentType] || item.contentType}),
-      el(doc, 'h2', {class: 'ex-card-title'}, [
-        el(doc, 'a', {href: `./exercises.html?e=${encodeURIComponent(item.slug)}`, text: item.titleUk})
-      ]),
-      el(doc, 'p', {class: 'ex-card-text', text: item.shortDescriptionUk}),
-      chips(doc, item.bodyRegions.map(r => bodyRegions[r] || r)),
-      item.equipment.length ? chips(doc, item.equipment.map(e => equipmentLabels[e] || e), 'ex-chip ex-chip--equipment') : null
+      // The frame is decorative: the title link names the exercise. The first cards of the deck are on screen at once.
+      src ? el(doc, 'img', {class: 'ex-card-frame', src, alt: '', width: '405', height: '720',
+        loading: index < 4 ? 'eager' : 'lazy', decoding: 'async'}) : null,
+      el(doc, 'div', {class: 'ex-card-body'}, [
+        el(doc, 'p', {class: 'ex-eyebrow', text: contentTypes[item.contentType] || item.contentType}),
+        el(doc, 'h2', {class: 'ex-card-title'}, [
+          el(doc, 'a', {href: `./exercises.html?e=${encodeURIComponent(item.slug)}`, text: item.titleUk})
+        ]),
+        el(doc, 'p', {class: 'ex-card-text', text: item.shortDescriptionUk}),
+        el(doc, 'p', {class: 'ex-card-where'}, [
+          'Де працює: ', el(doc, 'span', {text: whereText(item)}),
+          kit ? el(doc, 'br') : null, kit ? 'Обладнання: ' : null, kit ? el(doc, 'span', {text: kit}) : null
+        ])
+      ])
     ])
-  ].filter(Boolean));
+  ]);
 }
 
 // --- Carousel («думаю треба карусель зробити все ж таки», 2026-12-05) -----------------------
@@ -316,80 +335,93 @@ export function railMarks(entries) {
   return marks;
 }
 
-// Cards in view: boxes are {left, right} relative to the rail viewport [0, width].
-// A card counts when at least 60% of it is inside; if none is (mid-swipe on a narrow screen), the card with most of itself on screen wins.
-export function visibleSpan(boxes, width) {
-  if (!boxes.length) return {first: -1, last: -1};
-  const shown = boxes.map(({left, right}) => Math.max(0, Math.min(right, width) - Math.max(left, 0)));
-  const inside = boxes.map(({left, right}, i) => shown[i] / Math.max(1, right - left) >= 0.6);
-  const first = inside.indexOf(true);
-  if (first < 0) {
-    const most = shown.reduce((best, value, i) => value > shown[best] ? i : best, 0);
-    return {first: most, last: most};
+// --- Deck («2 варіант», 2026-12-09; like the cards effect of the Swiper library) -------------------
+// The rail is still a native scroller that snaps one card to the centre (touch, trackpad, keys and screen readers work as before);
+// the pose only pulls the cards still to come back under the top card, so they lie as a stack, and turns the swiped one away.
+// p: the card's distance from the top card in cards (0 = on top, 1 = next, −1 = just swiped away); step: px between cards in the scroller.
+export function deckPose(p, step) {
+  if (p >= 0) {
+    const q = Math.min(p, 3);
+    return {x: -p * step + q * 12, rotate: q * 1.8, scale: 1 - q * 0.045, opacity: p > 3 ? Math.max(0, 4 - p) : 1, onTop: p < 0.5};
   }
-  return {first, last: inside.lastIndexOf(true)};
+  // The top card stays opaque while it leaves (no see-through text), then fades once it is mostly gone.
+  // onTop is a half-card window on both sides: sub-pixel card widths leave the snapped card at p ≈ −0.01, and it must still take taps.
+  return {x: p * 24, rotate: p * 7, scale: 1, opacity: Math.max(0, Math.min(1, (1 + p) / 0.4)), onTop: p > -0.5};
 }
 
-// Buttons move by what is on screen: one card on a phone, a «page» of cards on a wide screen.
-export function stepTarget({first, last}, step, total) {
-  if (total < 1 || first < 0) return 0;
-  const page = Math.max(1, last - first + 1);
-  return step > 0 ? Math.min(total - 1, last + 1) : Math.max(0, first - page);
-}
+// The card on top for a scroll position (the scroller snaps card i to the centre at scrollLeft = i × step).
+export const deckIndex = (scrollLeft, step, total) =>
+  total < 1 ? -1 : Math.max(0, Math.min(total - 1, Math.round(scrollLeft / Math.max(1, step))));
 
 export const railCountText = ({first, last}, total) =>
   first < 0 ? '' : first === last ? `${first + 1} / ${total}` : `${first + 1}–${last + 1} / ${total}`;
 
-// Browser behaviour of the rail: counter, scale cursor, buttons, keys. Layout comes from CSS (scroll-snap).
+// Browser behaviour of the deck: poses, counter, scale cursor, buttons, keys, focus. Snapping comes from CSS.
 function mountRail(win, {track, bar, previous, next, counter, scale}) {
   const reduce = win.matchMedia?.('(prefers-reduced-motion: reduce)');
   let frame = 0;
+  let current = 0;
   const cards = () => [...track.children].filter(node => node.classList.contains('ex-card-item'));
-  const measure = () => {
-    const box = track.getBoundingClientRect();
-    return visibleSpan(cards().map(node => {
-      const r = node.getBoundingClientRect();
-      return {left: r.left - box.left, right: r.right - box.left};
-    }), track.clientWidth);
-  };
+  // Sub-pixel step (offsetLeft rounds, and the error grows card by card). The items themselves are never transformed, only their faces.
+  const stepOf = list => list.length > 1
+    ? list[1].getBoundingClientRect().left - list[0].getBoundingClientRect().left
+    : Math.max(1, list[0]?.getBoundingClientRect().width || 1);
   const update = () => {
     frame = 0;
-    const total = cards().length;
-    const overflow = track.scrollWidth > track.clientWidth + 1;
-    bar.hidden = !total || !overflow;
+    const list = cards();
+    const total = list.length;
+    const step = stepOf(list);
+    const still = Boolean(reduce?.matches);
+    list.forEach((item, i) => {
+      const face = item.firstElementChild;
+      if (still) {
+        // No motion: a plain row of cards, nothing stacked or turned.
+        face.style.transform = face.style.opacity = item.style.zIndex = '';
+        item.removeAttribute('data-deck-under');
+        return;
+      }
+      const pose = deckPose(i - track.scrollLeft / step, step);
+      face.style.transform = `translateX(${pose.x.toFixed(1)}px) rotate(${pose.rotate.toFixed(2)}deg) scale(${pose.scale.toFixed(3)})`;
+      face.style.opacity = pose.opacity.toFixed(3);
+      item.style.zIndex = String(total - i);
+      // Cards under the top one do not catch taps (the tap belongs to the card you see).
+      item.toggleAttribute('data-deck-under', !pose.onTop);
+    });
+    bar.hidden = total < 2;
     if (bar.hidden) return;
-    const span = measure();
-    counter.textContent = railCountText(span, total);
-    // aria-disabled instead of disabled: focus stays on the button at the end of the rail.
-    previous.setAttribute('aria-disabled', String(track.scrollLeft <= 1));
-    next.setAttribute('aria-disabled', String(track.scrollLeft + track.clientWidth >= track.scrollWidth - 1));
-    for (const mark of scale.children) {
-      const i = Number(mark.dataset.i);
-      mark.classList.toggle('is-on', mark.dataset.i != null && i >= span.first && i <= span.last);
-    }
+    current = deckIndex(track.scrollLeft, step, total);
+    counter.textContent = railCountText({first: current, last: current}, total);
+    // aria-disabled instead of disabled: focus stays on the button at the end of the deck.
+    previous.setAttribute('aria-disabled', String(current === 0));
+    next.setAttribute('aria-disabled', String(current === total - 1));
+    for (const mark of scale.children) mark.classList.toggle('is-on', mark.dataset.i === String(current));
   };
   const schedule = () => { if (!frame) frame = win.requestAnimationFrame(update); };
-  const scrollToCard = index => {
+  const scrollToCard = (index, smooth = true) => {
     const list = cards();
     if (!list[index]) return;
-    // The ends are exact (sub-pixel card positions must not leave the rail a pixel short of its start or end).
-    const left = index === 0 ? 0 : index === list.length - 1 ? track.scrollWidth
-      : track.scrollLeft + list[index].getBoundingClientRect().left - track.getBoundingClientRect().left;
-    track.scrollTo({left: Math.max(0, left), behavior: reduce?.matches ? 'auto' : 'smooth'});
+    // The ends are exact (sub-pixel card positions must not leave the deck a pixel short of its start or end).
+    const left = index === list.length - 1 ? track.scrollWidth : index * stepOf(list);
+    track.scrollTo({left: Math.max(0, left), behavior: smooth && !reduce?.matches ? 'smooth' : 'auto'});
   };
-  const go = step => scrollToCard(stepTarget(measure(), step, cards().length));
-  previous.addEventListener('click', () => { if (previous.getAttribute('aria-disabled') !== 'true') go(-1); });
-  next.addEventListener('click', () => { if (next.getAttribute('aria-disabled') !== 'true') go(1); });
+  previous.addEventListener('click', () => { if (previous.getAttribute('aria-disabled') !== 'true') scrollToCard(current - 1); });
+  next.addEventListener('click', () => { if (next.getAttribute('aria-disabled') !== 'true') scrollToCard(current + 1); });
   track.addEventListener('scroll', schedule, {passive: true});
   track.addEventListener('keydown', event => {
     if (event.target !== track) return;
-    const keys = {ArrowLeft: () => go(-1), ArrowRight: () => go(1), Home: () => scrollToCard(0), End: () => scrollToCard(cards().length - 1)};
-    if (keys[event.key]) { event.preventDefault(); keys[event.key](); }
+    const keys = {ArrowLeft: current - 1, ArrowRight: current + 1, Home: 0, End: cards().length - 1};
+    if (event.key in keys) { event.preventDefault(); scrollToCard(Math.max(0, Math.min(cards().length - 1, keys[event.key]))); }
+  });
+  // Tab to a card under the stack brings it on top.
+  track.addEventListener('focusin', event => {
+    const index = cards().indexOf(event.target.closest?.('.ex-card-item'));
+    if (index >= 0 && index !== current) scrollToCard(index, false);
   });
   win.addEventListener('resize', schedule, {passive: true});
+  reduce?.addEventListener?.('change', schedule);
   return {
-    // New results start at the beginning of the rail.
-    reset() { track.scrollLeft = 0; schedule(); },
+    // New results start at the top of the deck.
+    reset() { track.scrollLeft = 0; current = 0; schedule(); },
     update: schedule
   };
 }
@@ -437,13 +469,14 @@ export function renderIndex(doc, list, state, onChange, {win} = {}) {
   ]);
   controls.addEventListener('submit', event => event.preventDefault());
 
-  // The rail is still one list (cards and, in the grouped view, type headings); it scrolls sideways and snaps to cards.
+  // The deck is still one list of cards; it scrolls sideways and snaps one card to the centre. In the grouped view the cards
+  // follow their type (its name is on every card) and the scale under the deck leaves a gap where a type begins.
   const results = el(doc, 'ul', {class: 'ex-grid', id: 'ex-results', 'data-ex-rail': true, tabindex: '0',
     'aria-label': 'Вправи: гортайте вбік або стрілками'});
-  const previous = el(doc, 'button', {type: 'button', class: 'ex-rail-btn', 'data-ex-previous': true, 'aria-controls': 'ex-results', 'aria-label': 'Попередні вправи'}, [
+  const previous = el(doc, 'button', {type: 'button', class: 'ex-rail-btn', 'data-ex-previous': true, 'aria-controls': 'ex-results', 'aria-label': 'Попередня вправа'}, [
     el(doc, 'span', {'aria-hidden': 'true', text: '←'})
   ]);
-  const next = el(doc, 'button', {type: 'button', class: 'ex-rail-btn', 'data-ex-next': true, 'aria-controls': 'ex-results', 'aria-label': 'Наступні вправи'}, [
+  const next = el(doc, 'button', {type: 'button', class: 'ex-rail-btn', 'data-ex-next': true, 'aria-controls': 'ex-results', 'aria-label': 'Наступна вправа'}, [
     el(doc, 'span', {'aria-hidden': 'true', text: '→'})
   ]);
   const scale = el(doc, 'div', {class: 'ex-scale', 'aria-hidden': 'true'});
@@ -460,9 +493,7 @@ export function renderIndex(doc, list, state, onChange, {win} = {}) {
     Object.assign(state, current);
     const found = filterExercises(list, state);
     const arranged = arrangeExercises(found, state);
-    results.replaceChildren(...arranged.map(entry => entry.item
-      ? card(doc, entry.item)
-      : el(doc, 'li', {class: 'ex-group-heading'}, [el(doc, 'h2', {text: entry.group}), el(doc, 'span', {class: 'ex-muted', text: String(entry.count)})])));
+    results.replaceChildren(...arranged.filter(entry => entry.item).map((entry, index) => card(doc, entry.item, index)));
     scale.replaceChildren(...railMarks(arranged).map(mark => mark.gap
       ? el(doc, 'span', {class: 'ex-mark ex-mark--gap'})
       : el(doc, 'span', {class: 'ex-mark', 'data-i': String(mark.index), 'data-content-type': mark.type})));

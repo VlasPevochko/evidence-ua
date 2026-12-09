@@ -307,11 +307,16 @@ async function exerciseFlow(browser, origin, viewport) {
   check(where, /не знайдено/.test(await page.locator('#ex-count').innerText()), 'no empty-result message');
   await page.fill('#ex-search', '');
   check(where, (await page.locator('.ex-card').count()) === total, 'clearing the search does not restore the list');
-  // Arrangement: grouping adds headings, sorting reorders, neither loses an exercise.
+  // Arrangement: grouping orders the cards by type, sorting reorders, neither loses an exercise.
   // 2026-12-05 (карусель): на телефоні фільтри й порядок згорнуті в «Фільтри й порядок», тож спершу їх відкриваємо.
+  // 2026-12-09 (колода): окремих карток-заголовків груп більше немає (назва виду стоїть на кожній картці, шкала має проміжки), тож перевіряємо, що види йдуть суцільними групами.
   await openExerciseFilters(page);
   await page.selectOption('#ex-view', 'type');
-  check(where, (await page.locator('.ex-group-heading').count()) >= 3, 'grouped view shows no type headings');
+  const typeRuns = await page.locator('#ex-results .ex-card').evaluateAll(cards => {
+    const types = cards.map(card => card.dataset.contentType);
+    return {runs: types.filter((type, i) => type !== types[i - 1]).length, distinct: new Set(types).size};
+  });
+  check(where, typeRuns.distinct >= 3 && typeRuns.runs === typeRuns.distinct, `grouped view does not keep each type together (${JSON.stringify(typeRuns)})`);
   check(where, (await page.locator('.ex-card').count()) === total, 'grouping changed the number of exercises');
   check(where, /view=type/.test(page.url()), 'grouped view is not kept in the address');
   await page.selectOption('#ex-sort', 'title');
@@ -362,7 +367,9 @@ async function openExerciseFilters(page) {
 
 // Карусель вправ (рішення власника 2026-12-05: «думаю треба карусель зробити все ж таки»). Опис: docs/EXERCISES_CAROUSEL.md.
 async function exerciseCarouselFlow(browser, origin, viewport) {
-  const where = `exercise carousel @${viewport.name}`;
+  // Колода (рішення власника 2026-12-09: «2 варіант», «треба кадр з відео»): одна картка зверху, наступні лежать під нею стосом.
+  // Під капотом та сама нативна стрічка з прилипанням, тому кнопки, клавіатура й шкала перевіряються як раніше, лише крок завжди одна картка.
+  const where = `exercise deck @${viewport.name}`;
   const phone = viewport.width <= 640;
   let {context, page, seen} = await open(browser, origin, viewport, '/exercises.html');
   await page.waitForSelector('.ex-card');
@@ -378,79 +385,115 @@ async function exerciseCarouselFlow(browser, origin, viewport) {
       left: rail.scrollLeft
     };
   });
+  // Яка картка зверху насправді: що лежить під пальцем у центрі колоди (а не що каже лічильник).
+  const onTop = () => page.evaluate(() => {
+    // Колоду спершу в кадр: elementFromPoint бачить лише те, що на екрані.
+    document.querySelector('.ex-carousel').scrollIntoView({block: 'center', behavior: 'instant'});
+    const rail = document.querySelector('#ex-results').getBoundingClientRect();
+    const hit = document.elementFromPoint(rail.left + rail.width / 2, rail.top + rail.height * 0.6);
+    return [...document.querySelectorAll('.ex-card-item')].indexOf(hit?.closest('.ex-card-item'));
+  });
   // Чекаємо, поки стрічка зупиниться: плавна прокрутка через усю стрічку триває довше за секунду.
   const settle = () => page.waitForFunction(() => new Promise(resolve => {
     const rail = document.querySelector('#ex-results');
     let last = rail.scrollLeft, still = 0;
     const tick = () => { const now = rail.scrollLeft; still = now === last ? still + 1 : 0; last = now; if (still >= 4) resolve(true); else setTimeout(tick, 60); };
     setTimeout(tick, 60);
-  }), null, {timeout: 5000}).then(() => page.waitForTimeout(80));
-  // 1) Будова: усі 12 вправ у стрічці, одна вправа — одне посилання, шкала має рисочку на кожну вправу.
+  }), null, {timeout: 5000}).then(() => page.waitForTimeout(120));
+  // 1) Будова: усі 12 вправ у колоді, одна вправа — одне посилання, у кожній картці кадр з відео, шкала має рисочку на кожну вправу.
   const total = await page.locator('.ex-card').count();
-  check(where, total === 12, `the rail shows ${total} exercises, expected 12`);
+  check(where, total === 12, `the deck shows ${total} exercises, expected 12`);
   const links = await page.locator('.ex-card').evaluateAll(cards => cards.map(card => card.querySelectorAll('a').length));
   check(where, links.every(n => n === 1), `one link per card (found ${links.join(',')})`);
   check(where, (await page.locator('.ex-open').count()) === 0, 'the duplicate «Відкрити →» link is back');
+  check(where, (await page.locator('#ex-results .ex-chips').count()) === 0, 'button-like chips are back in the deck cards');
   check(where, (await page.locator('.ex-mark[data-i]').count()) === total, 'the scale has one mark per exercise');
-  check(where, (await page.locator('.ex-carousel').getAttribute('aria-roledescription')) === 'карусель', 'the carousel is announced as a carousel');
+  check(where, (await page.locator('.ex-carousel').getAttribute('aria-roledescription')) === 'карусель', 'the deck is announced as a carousel');
+  // Кадри лежать на самому сайті й мають порожній alt (назву каже посилання). Перші чотири картки колоди вантажаться одразу.
+  const frames = await page.locator('.ex-card').evaluateAll(cards => cards.map(card => {
+    const img = card.querySelector('img.ex-card-frame');
+    return img && {alt: img.getAttribute('alt'), local: new URL(img.src).origin === location.origin && /\/exercise-frames\/[\w-]{11}\.webp$/.test(img.src), loading: img.loading};
+  }));
+  check(where, frames.every(f => f && f.alt === '' && f.local), `every card has a local video frame with alt="" (${JSON.stringify(frames)})`);
+  check(where, frames.slice(0, 4).every(f => f.loading === 'eager') && frames.slice(4).every(f => f.loading === 'lazy'), 'the first four frames load at once, the rest lazily');
+  await page.waitForFunction(() => [...document.querySelectorAll('.ex-card-frame')].slice(0, 4).every(img => img.complete && img.naturalWidth > 0), null, {timeout: 5000})
+    .catch(() => check(where, false, 'the first four video frames did not load'));
   const geo = await page.evaluate(() => {
     const rail = document.querySelector('#ex-results'), r = rail.getBoundingClientRect();
-    const cards = [...document.querySelectorAll('.ex-card-item')].map(node => node.getBoundingClientRect());
-    const title = document.querySelector('.ex-card-title').getBoundingClientRect();
+    const faces = [...document.querySelectorAll('.ex-card')].map(node => node.getBoundingClientRect());
     const buttons = [...document.querySelectorAll('.ex-rail-btn')].map(node => node.getBoundingClientRect()).map(b => [b.width, b.height]);
     return {overflow: document.documentElement.scrollWidth - innerWidth, scroller: rail.scrollWidth > rail.clientWidth + 50, snap: getComputedStyle(rail).scrollSnapType,
-      railLeft: r.left, railRight: r.right, first: [cards[0].left, cards[0].right], second: cards[1].left, titleBottom: title.bottom,
+      railLeft: r.left, railRight: r.right, first: [faces[0].left, faces[0].right, faces[0].top], second: faces[1].right, third: faces[2].right,
       height: document.documentElement.scrollHeight, buttons};
   });
   check(where, geo.overflow <= 1, `the page scrolls sideways by ${geo.overflow}px`);
-  check(where, geo.scroller && /x/.test(geo.snap) && /mandatory/.test(geo.snap), `the list is a snapping rail (${geo.snap})`);
-  check(where, geo.buttons.length === 2 && geo.buttons.every(([w, h]) => w >= 44 && h >= 44), `rail buttons are 44px targets (${JSON.stringify(geo.buttons)})`);
-  check(where, geo.first[0] >= geo.railLeft - 1 && geo.first[1] <= geo.railRight + 1, 'the first card is whole on screen');
+  check(where, geo.scroller && /x/.test(geo.snap) && /mandatory/.test(geo.snap), `the deck is a snapping rail (${geo.snap})`);
+  check(where, geo.buttons.length === 2 && geo.buttons.every(([w, h]) => w >= 44 && h >= 44), `deck buttons are 44px targets (${JSON.stringify(geo.buttons)})`);
+  check(where, geo.first[0] >= geo.railLeft - 1 && geo.first[1] <= geo.railRight + 1, 'the top card is whole on screen');
+  // Стос: краї двох наступних карток видно справа від верхньої, і вони не виходять за стрічку; п'ята вже не лежить у кадрі окремою карткою.
+  check(where, geo.second > geo.first[1] + 4 && geo.third > geo.second + 4 && geo.third <= geo.railRight + 1, `the next cards do not peek out as a stack (${JSON.stringify(geo)})`);
+  check(where, await onTop() === 0, 'the first card is not the one on top');
   if (phone) {
-    check(where, geo.second < geo.railRight - 16, 'on a phone the edge of the next card shows that the row goes on');
-    // Вправи починаються на першому екрані (фільтри згорнуті), а вся сторінка — менше трьох екранів (до каруселі було ~6).
-    check(where, geo.titleBottom < viewport.height, `the first exercise title is below the first screen (${Math.round(geo.titleBottom)}px)`);
+    // Кадр першої вправи починається на першому екрані (фільтри згорнуті).
+    check(where, geo.first[2] < viewport.height - 100, `the first exercise picture does not start on the first screen (${Math.round(geo.first[2])}px)`);
     check(where, !(await page.locator('.ex-filters').evaluate(node => node.open)), 'on a phone the filters start folded');
-    check(where, geo.height / viewport.height <= 2.6, `the page is ${(geo.height / viewport.height).toFixed(2)} screens on a phone (limit 2.6)`);
+    // Межа 2,8 екрана (була 2,6): картка колоди тепер несе кадр з відео (рішення власника 2026-12-09); до каруселі сторінка мала ~6 екранів.
+    check(where, geo.height / viewport.height <= 2.8, `the page is ${(geo.height / viewport.height).toFixed(2)} screens on a phone (limit 2.8)`);
   } else {
     check(where, await page.locator('.ex-filters').evaluate(node => node.open), 'on a wide screen the filters stay open');
-    check(where, geo.height / viewport.height <= 2, `the page is ${(geo.height / viewport.height).toFixed(2)} screens (limit 2)`);
+    // Межа 2,2 екрана (була 2): той самий кадр з відео в картці.
+    check(where, geo.height / viewport.height <= 2.2, `the page is ${(geo.height / viewport.height).toFixed(2)} screens (limit 2.2)`);
   }
-  // 2) Кнопки: на початку «назад» недоступна, «далі» гортає на те, що видно (на телефоні 1, на широкому — сторінку), лічильник і курсор шкали йдуть разом.
+  // Текст картки стоїть під кадром, де він уже згас: назва виду й назва вправи читаються на кожній із 12 карток.
+  for (let i = 0; i < total; i++) {
+    await page.locator('#ex-results').evaluate((node, index) => { node.scrollLeft = index === node.children.length - 1 ? node.scrollWidth : index * (node.children[1].offsetLeft - node.children[0].offsetLeft); }, i);
+    await settle();
+    for (const [selector, min] of [['.ex-eyebrow', 4.5], ['.ex-card-title a', 4.5]]) {
+      const {ratio} = await paintedContrast(page, page.locator(`.ex-card-item:nth-child(${i + 1}) ${selector}`));
+      check(where, ratio >= min, `card ${i + 1} ${selector} contrast ${ratio.toFixed(2)} < ${min}`);
+    }
+  }
+  await page.locator('#ex-results').evaluate(node => { node.scrollLeft = 0; }); await settle();
+  // 2) Кнопки: на початку «назад» недоступна, «далі» кладе зверху наступну картку, лічильник і курсор шкали йдуть разом.
   let s = await state();
-  check(where, s.prev === 'true' && s.next === 'false' && s.on[0] === 0, `start state is wrong: ${JSON.stringify(s)}`);
-  const perPage = s.on.length;
-  check(where, phone ? perPage === 1 : perPage >= 2, `${perPage} exercises are marked as in view`);
-  check(where, s.count === (perPage === 1 ? `1 / ${total}` : `1–${perPage} / ${total}`), `counter says «${s.count}»`);
+  check(where, s.prev === 'true' && s.next === 'false' && s.on.length === 1 && s.on[0] === 0, `start state is wrong: ${JSON.stringify(s)}`);
+  check(where, s.count === `1 / ${total}`, `counter says «${s.count}»`);
   await page.locator('[data-ex-next]').click(); await settle();
   s = await state();
-  check(where, s.on[0] === perPage && s.left > 0 && s.prev === 'false', `«next» did not move by what is on screen: ${JSON.stringify(s)}`);
+  check(where, s.on[0] === 1 && s.left > 0 && s.prev === 'false' && s.count === `2 / ${total}`, `«next» did not put the next card on top: ${JSON.stringify(s)}`);
+  check(where, await onTop() === 1, 'after «next» the second card is not on top');
   for (let i = 0; i < total && (await page.getAttribute('[data-ex-next]', 'aria-disabled')) !== 'true'; i++) { await page.locator('[data-ex-next]').click(); await settle(); }
   s = await state();
-  check(where, s.on.at(-1) === total - 1 && s.next === 'true', `the end of the rail is not reached: ${JSON.stringify(s)}`);
-  check(where, await page.locator('[data-ex-next]').evaluate(node => node === document.activeElement), 'focus stays on the button at the end of the rail');
+  check(where, s.on[0] === total - 1 && s.next === 'true' && await onTop() === total - 1, `the end of the deck is not reached: ${JSON.stringify(s)}`);
+  check(where, await page.locator('[data-ex-next]').evaluate(node => node === document.activeElement), 'focus stays on the button at the end of the deck');
   await page.locator('[data-ex-previous]').click(); await settle();
-  check(where, (await state()).next === 'false', '«previous» does not step back');
-  // 3) Клавіатура: стрілки й Home/End на самій стрічці.
+  check(where, (await state()).next === 'false' && await onTop() === total - 2, '«previous» does not step back');
+  // 3) Клавіатура: стрілки й Home/End на самій колоді.
   await page.locator('#ex-results').focus();
   await page.keyboard.press('Home'); await settle();
   s = await state();
   check(where, s.left === 0 && s.on[0] === 0 && s.prev === 'true', `Home does not return to the first exercise: ${JSON.stringify(s)}`);
   await page.keyboard.press('ArrowRight'); await settle();
-  check(where, (await state()).on[0] === perPage, 'ArrowRight does not move the rail');
+  check(where, (await state()).on[0] === 1, 'ArrowRight does not move the deck');
   await page.keyboard.press('End'); await settle();
-  check(where, (await state()).on.at(-1) === total - 1, 'End does not reach the last exercise');
-  // Tab до картки поза екраном підтягує її в кадр.
+  check(where, (await state()).on[0] === total - 1, 'End does not reach the last exercise');
+  // Tab до картки під стосом кладе її зверху.
   await page.locator('#ex-results').evaluate(node => { node.scrollLeft = 0; }); await settle();
   await page.locator('.ex-card-title a').nth(7).focus(); await settle();
-  check(where, (await state()).on.includes(7), 'a focused card is not brought into view');
-  await artifact(page, viewport, 'exercise-carousel', page.locator('.ex-carousel'));
-  // 4) Уся картка веде у вправу (посилання розтягнуте на картку), без сторонніх запитів.
+  check(where, (await state()).on[0] === 7 && await onTop() === 7, 'a focused card is not brought on top');
+  await artifact(page, viewport, 'exercise-deck', page.locator('.ex-carousel'));
+  // 4) Уся верхня картка веде у вправу (посилання розтягнуте на картку); край картки під стосом дотик не ловить; без сторонніх запитів.
   await page.locator('#ex-results').evaluate(node => { node.scrollLeft = 0; }); await settle();
+  const peek = await page.evaluate(() => {
+    const [top, under] = [...document.querySelectorAll('.ex-card')].map(node => node.getBoundingClientRect());
+    const hit = document.elementFromPoint((top.right + under.right) / 2, top.top + top.height / 2);
+    return hit?.closest('.ex-card-item') ? [...document.querySelectorAll('.ex-card-item')].indexOf(hit.closest('.ex-card-item')) : -1;
+  });
+  check(where, peek !== 1, 'a tap on the edge of the card under the stack opens that card');
   const href = await page.locator('.ex-card-title a').first().getAttribute('href');
   // Справжній клік мишею в текст опису: його перекриває розтягнуте посилання назви, тож Playwright-клік по самому тексту відмовляється (і це доказ перекриття).
   const textBox = await page.locator('.ex-card-text').first().boundingBox();
-  check(where, await page.evaluate(({x, y}) => document.elementFromPoint(x, y)?.closest('a')?.matches('.ex-card-title a'), {x: textBox.x + textBox.width / 2, y: textBox.y + textBox.height / 2}), 'the card text is not covered by the title link');
+  check(where, await page.evaluate(({x, y}) => document.elementFromPoint(x, y)?.closest('a')?.matches('.ex-card-item:first-child .ex-card-title a'), {x: textBox.x + textBox.width / 2, y: textBox.y + textBox.height / 2}), 'the card text is not covered by the title link');
   await page.mouse.click(textBox.x + textBox.width / 2, textBox.y + textBox.height / 2);
   await page.waitForSelector('.ex-detail');
   check(where, page.url().endsWith(href.replace('./', '/')), `a click on the card text did not open ${href}`);
@@ -460,35 +503,40 @@ async function exerciseCarouselFlow(browser, origin, viewport) {
   // 5) Одна знайдена вправа: смуга керування не потрібна; фільтри відкриті й кажуть, скільки обрано.
   ({context, page, seen} = await open(browser, origin, viewport, '/exercises.html?region=knee&type=coordination'));
   await page.waitForSelector('.ex-card'); await settle();
-  check(where, (await page.locator('.ex-card').count()) === 1 && (await state()).hidden, 'one result still shows the rail controls');
+  check(where, (await page.locator('.ex-card').count()) === 1 && (await state()).hidden, 'one result still shows the deck controls');
   check(where, await page.locator('.ex-filters').evaluate(node => node.open), 'active filters are folded away');
   check(where, (await page.locator('.ex-filters-count').innerText()).trim() === 'обрано: 2', 'the summary does not say how many choices are active');
   await context.close();
-  // 6) «За типом»: назва першої групи видна на початку стрічки, шкала має проміжки між групами, «назад» на початку недоступна.
+  // 6) «За типом»: картки йдуть групами за видом (назва виду є на кожній картці, окремих карток-заголовків у колоді немає), шкала має проміжки між групами.
   ({context, page, seen} = await open(browser, origin, viewport, '/exercises.html?view=type'));
-  await page.waitForSelector('.ex-group-heading'); await settle();
+  await page.waitForSelector('.ex-card'); await settle();
   const grouped = await page.evaluate(() => {
-    const rail = document.querySelector('#ex-results').getBoundingClientRect(), head = document.querySelector('.ex-group-heading').getBoundingClientRect();
-    return {headVisible: head.left >= rail.left - 1 && head.right <= rail.right + 1, gaps: document.querySelectorAll('.ex-mark--gap').length, groups: document.querySelectorAll('.ex-group-heading').length};
+    const types = [...document.querySelectorAll('#ex-results .ex-card')].map(card => card.dataset.contentType);
+    const runs = types.filter((type, i) => type !== types[i - 1]);
+    return {headings: document.querySelectorAll('.ex-group-heading').length, gaps: document.querySelectorAll('.ex-mark--gap').length, runs: runs.length, distinct: new Set(types).size};
   });
-  check(where, grouped.headVisible, 'the first group name is hidden at the start of the rail');
-  check(where, grouped.gaps === grouped.groups - 1, `the scale has ${grouped.gaps} group gaps for ${grouped.groups} groups`);
-  check(where, (await state()).prev === 'true', '«previous» is active at the start of the grouped rail');
+  check(where, grouped.headings === 0 && grouped.runs === grouped.distinct, `grouped deck is not ordered by type: ${JSON.stringify(grouped)}`);
+  check(where, grouped.gaps === grouped.distinct - 1, `the scale has ${grouped.gaps} group gaps for ${grouped.distinct} groups`);
+  check(where, (await state()).prev === 'true', '«previous» is active at the start of the grouped deck');
   await context.close();
-  // 7) Зменшений рух: стрічка переходить одразу, без плавної прокрутки.
+  // 7) Зменшений рух: картки лежать рядом без стосу й повороту, «далі» переходить одразу.
   ({context, page, seen} = await open(browser, origin, viewport, '/exercises.html', {contextOptions: {reducedMotion: 'reduce'}}));
   await page.waitForSelector('.ex-card'); await settle();
+  const flat = await page.locator('.ex-card').evaluateAll(cards => cards.every(card => getComputedStyle(card).transform === 'none'));
+  check(where, flat, 'with reduced motion the cards are still stacked or turned');
   await page.locator('[data-ex-next]').click(); await page.waitForTimeout(120);
   const jumped = await state();
-  check(where, jumped.on[0] === perPage, `with reduced motion the rail does not jump at once: ${JSON.stringify(jumped)}`);
-  // 8) Друк: усі вправи на папері, без кнопок і шкали.
+  check(where, jumped.on[0] === 1, `with reduced motion the deck does not jump at once: ${JSON.stringify(jumped)}`);
+  // 8) Друк: усі вправи на папері сіткою, без стосу, кадрів, кнопок і шкали.
   await page.emulateMedia({media: 'print'});
   const print = await page.evaluate(() => {
     const rail = document.querySelector('#ex-results');
     const cards = [...document.querySelectorAll('.ex-card-item')].map(node => node.getBoundingClientRect());
-    return {display: getComputedStyle(rail).display, bar: getComputedStyle(document.querySelector('.ex-rail-bar')).display, inside: cards.every(b => b.left >= 0 && b.right <= innerWidth + 1)};
+    return {display: getComputedStyle(rail).display, bar: getComputedStyle(document.querySelector('.ex-rail-bar')).display, inside: cards.every(b => b.left >= 0 && b.right <= innerWidth + 1),
+      frames: [...document.querySelectorAll('.ex-card-frame')].every(img => getComputedStyle(img).display === 'none'),
+      flat: [...document.querySelectorAll('.ex-card')].every(card => getComputedStyle(card).transform === 'none' && getComputedStyle(card).opacity === '1')};
   });
-  check(where, print.display === 'grid' && print.bar === 'none' && print.inside, `print layout is wrong: ${JSON.stringify(print)}`);
+  check(where, print.display === 'grid' && print.bar === 'none' && print.inside && print.frames && print.flat, `print layout is wrong: ${JSON.stringify(print)}`);
   await context.close();
 }
 

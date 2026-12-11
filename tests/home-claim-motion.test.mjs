@@ -51,7 +51,8 @@ for(const use of screen[1].match(/var\(--[pe]\b[^)]*\)/g)||[])assert.equal(use.r
 
 // Підключення: один раз на головній, з версією; модуль у dist — копія джерела; розбори його не вантажать.
 assert.equal((home.match(/<script type="module" src="\.\/home-claim-motion\.js\?v=\d+"><\/script>/g)||[]).length,1,'the home loads the motion module once');
-assert(home.includes('home-claim.css?v=2'),'the claim styles have a new cache version');
+// 2026-12-11: v=3 після додавання риски інтервалу; рух риски теж лише під hc-live (перевіряє цикл вище).
+assert(home.includes('home-claim.css?v=3'),'the claim styles have a new cache version');
 assert.equal(fs.readFileSync('dist/home-claim-motion.js','utf8'),fs.readFileSync('src/platform/home-claim-motion.mjs','utf8'),'dist/home-claim-motion.js is the copy of the source (run node scripts/build-site.mjs)');
 assert(HOME_ONLY_SCRIPTS.includes('home-claim-motion.js'),'review pages do not load it');
 assert(!fs.readFileSync('dist/creatine.html','utf8').includes('home-claim-motion.js'),'the creatine review page does not load it');

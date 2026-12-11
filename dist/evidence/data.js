@@ -25,14 +25,16 @@ export const creatineClaims          = [
       timeframe: "long_term",
       measurementNotes: "Upper- and lower-body strength outcomes across resistance-training trials."
     },
-    evidenceConfidence: "high",
+    // 2026-12-11: high → moderate за рішенням власника («Помірна»), слідом за власною оцінкою GRADE авторів джерела (низька–помірна).
+    evidenceConfidence: "moderate",
     confidenceFramework: "evidenceua_grade_informed_v1",
     provisional: true,
     confidenceRationale: {
       summary:
-        "Велика сукупність контрольованих досліджень і сучасний метааналіз показують узгоджений додатковий ефект на силові показники.",
+        "Велика сукупність контрольованих досліджень і сучасний метааналіз показують узгоджений додатковий ефект на силові показники, але самі автори оцінюють певність доказів як низьку–помірну.",
       uncertaintyNotes: [
-        "Перед фінальним HIGH потрібен outcome-level risk-of-bias review.",
+        "Поправка на можливе упередження публікацій (trim-and-fill) зменшує ефект для верхньої частини тіла з g = 0,54 до 0,36; 95% інтервали прогнозу торкаються нуля.",
+        "Перед фінальною оцінкою потрібен outcome-level risk-of-bias review.",
         "Розмір ефекту залежить від тесту, популяції та протоколу тренувань."
       ]
     },
@@ -646,13 +648,19 @@ export const creatineEvidenceRecords                   = [
     result: {
       effectMeasure: "Hedges_g",
       estimate: 0.54,
+      lowerCI: 0.37,
+      upperCI: 0.71,
+      confidenceLevel: 95,
       summary: "Креатин із силовими тренуваннями давав більший приріст сили верху тіла, ніж лише тренування."
     },
     direction: "supports_claim",
     relevance: "direct",
     roleForClaim: "primary_support",
     extractionNotes: [
-      "Огляд включав загалом 63 дослідження; кількість учасників саме цього outcome потрібно уточнити за повним текстом до фінального наукового схвалення."
+      "Огляд включав загалом 63 дослідження; за повним текстом (PMC13600305, розд. 3.3.1) цей outcome: 31 дослідження, 57 оцінок ефекту, N = 1273.",
+      "95% ДІ 0,37–0,71 з повного тексту (розд. 3.3.1, трирівнева модель); 95% інтервал прогнозу −0,13…1,20, тобто в окремих умовах ефект може бути нульовим.",
+      "Тест Еґґера показав можливе упередження публікацій; після поправки trim-and-fill g = 0,36 (95% ДІ 0,21–0,51) (розд. 3.3.1, пункт 5).",
+      "Власна оцінка GRADE авторів для всіх результатів огляду: від низької до помірної (розд. 3.6, додаток 9)."
     ],
     reviewStatus: "pending"
   },
@@ -666,13 +674,18 @@ export const creatineEvidenceRecords                   = [
     result: {
       effectMeasure: "Hedges_g",
       estimate: 0.55,
+      lowerCI: 0.38,
+      upperCI: 0.71,
+      confidenceLevel: 95,
       summary: "Креатин із силовими тренуваннями давав більший приріст сили низу тіла, ніж лише тренування."
     },
     direction: "supports_claim",
     relevance: "direct",
     roleForClaim: "primary_support",
     extractionNotes: [
-      "Оцінку ризику упередженості для цього outcome ще не завершено."
+      "Оцінку ризику упередженості для цього outcome ще не завершено.",
+      "0,55 і 95% ДІ 0,38–0,71 це оцінка без одного викиду (Schweizer 2021, g = 3,77), з якою автори працюють далі; з ним g = 0,66 (0,47–0,85). Повний текст PMC13600305, розд. 3.3.2: 34 дослідження, 49 оцінок ефекту, N = 1094.",
+      "95% інтервал прогнозу без викиду −0,04…1,14 (розд. 3.3.2)."
     ],
     reviewStatus: "pending"
   },

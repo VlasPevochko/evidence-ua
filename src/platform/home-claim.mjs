@@ -54,7 +54,8 @@ export function homeClaimHTML({claim,records,source},confidenceLabels){
     +`<ul class="home-claim-effects">${rows}<li class="home-claim-scale" aria-hidden="true"><ul class="home-claim-marks">${marks}</ul></li></ul>`
     // Межі інтервалів ще й словами: лінійка aria-hidden, а читач екрана й друк мають отримати ті самі числа.
     +(withCI
-      ?`<p class="home-claim-note">Точка: середня оцінка з метааналізу (Hedges g). Риска: 95% довірчий інтервал (${effects.map(record=>`${esc(record.outcome.name.toLowerCase())}: ${decimal(record.result.lowerCI)}–${decimal(record.result.upperCI)}`).join('; ')}).</p></figure>`
+      // Коротко, у порядку рядків вище: довший підпис додавав рядок і виводив картку за її бюджет на телефоні (Browser QA, 762 > 760 px).
+      ?`<p class="home-claim-note">Точка: середня оцінка (Hedges g). Риска: 95% довірчий інтервал, ${effects.map(record=>`${decimal(record.result.lowerCI)}–${decimal(record.result.upperCI)}`).join(' і ')}.</p></figure>`
       :`<p class="home-claim-note">Точка: середня оцінка з метааналізу (Hedges g). Меж похибки для неї на сайті поки немає.</p></figure>`)
     // Межа висновку й повне джерело згорнуті (CLAUDE.md, «службове згорнуте, але не видалене»): так картка вкладається в телефон.
     // Це звичайний <details>: відкривається без JavaScript, а в друку показується відкритим (dist/home-claim.css).

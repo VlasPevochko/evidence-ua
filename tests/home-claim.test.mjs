@@ -37,7 +37,8 @@ assert(fs.readFileSync('dist/research-data.js','utf8').includes('g = 0,54 і 0,5
 const effectRecords=records.filter(r=>r.result?.effectMeasure==='Hedges_g'&&r.direction==='supports_claim');
 assert(effectRecords.every(r=>r.result.confidenceLevel===95&&r.result.lowerCI<=r.result.estimate&&r.result.estimate<=r.result.upperCI),'every shown estimate carries a 95% interval around it in the records');
 assert.deepEqual([...html.matchAll(/class="home-claim-ci" style="--lo:([\d.]+)%;--hi:([\d.]+)%"/g)].map(m=>[Number(m[1]),Number(m[2])]),effectRecords.map(r=>[Math.round(r.result.lowerCI*1000)/10,Math.round(r.result.upperCI*1000)/10]),'every interval bar spans exactly the recorded bounds');
-for(const r of effectRecords)assert(text.includes(`${r.outcome.name.toLowerCase()}: ${String(r.result.lowerCI).replace('.',',')}–${String(r.result.upperCI).replace('.',',')}`),`the bounds for «${r.outcome.name}» are also said in words (the ruler is hidden from screen readers)`);
+// 2026-12-11: межі словами в порядку рядків («0,37–0,71 і 0,38–0,71»), без назв результатів: довший підпис не влазив у бюджет картки на телефоні.
+assert(text.includes(`Риска: 95% довірчий інтервал, ${effectRecords.map(r=>`${String(r.result.lowerCI).replace('.',',')}–${String(r.result.upperCI).replace('.',',')}`).join(' і ')}.`),'the bounds are also said in words, in the order of the rows (the ruler is hidden from screen readers)');
 assert(text.includes('Риска: 95% довірчий інтервал')&&!text.includes('Меж похибки'),'the note explains the bar and no longer says that margins are missing');
 // Без інтервалів у записах картка повертається до чесного «меж похибки немає»; половина інтервалу зупиняє збірку.
 const bare=records.map(r=>({...r,result:{...r.result,lowerCI:null,upperCI:null}}));

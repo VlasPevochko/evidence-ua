@@ -25,14 +25,16 @@ export const creatineClaims          = [
       timeframe: "long_term",
       measurementNotes: "Upper- and lower-body strength outcomes across resistance-training trials."
     },
-    evidenceConfidence: "high",
+    // 2026-12-11: high → moderate за рішенням власника («Помірна»), слідом за власною оцінкою GRADE авторів джерела (низька–помірна).
+    evidenceConfidence: "moderate",
     confidenceFramework: "evidenceua_grade_informed_v1",
     provisional: true,
     confidenceRationale: {
       summary:
-        "Велика сукупність контрольованих досліджень і сучасний метааналіз показують узгоджений додатковий ефект на силові показники.",
+        "Велика сукупність контрольованих досліджень і сучасний метааналіз показують узгоджений додатковий ефект на силові показники, але самі автори оцінюють певність доказів як низьку–помірну.",
       uncertaintyNotes: [
-        "Перед фінальним HIGH потрібен outcome-level risk-of-bias review.",
+        "Поправка на можливе упередження публікацій (trim-and-fill) зменшує ефект для верхньої частини тіла з g = 0,54 до 0,36; 95% інтервали прогнозу торкаються нуля.",
+        "Перед фінальною оцінкою потрібен outcome-level risk-of-bias review.",
         "Розмір ефекту залежить від тесту, популяції та протоколу тренувань."
       ]
     },

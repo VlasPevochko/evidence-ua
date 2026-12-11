@@ -22,9 +22,10 @@ assert.equal((home.match(/class="home-claim"/g)||[]).length,1,'one card on the h
 
 // Зміст із даних, нічого понад.
 assert(html.includes(`<h2 id="home-claim-title">${claim.shortStatement}</h2>`),'the statement is the claim short statement word for word');
-assert.equal(claim.evidenceConfidence,'high');assert.equal(claim.provisional,true);
-assert(text.includes('Впевненість: висока')&&text.includes('попередня оцінка, науковий перегляд триває'),'the level and the provisional mark are both shown');
-assert(html.includes(`<li class="home-claim-step is-reached is-current" aria-current="true"><span>Висока</span></li>`),'the current step is «Висока»');
+// 2026-12-11: рівень знижено до «помірна» за рішенням власника (PR #213); раніше тут була «висока».
+assert.equal(claim.evidenceConfidence,'moderate');assert.equal(claim.provisional,true);
+assert(text.includes('Впевненість: помірна')&&text.includes('попередня оцінка, науковий перегляд триває'),'the level and the provisional mark are both shown');
+assert(html.includes(`<li class="home-claim-step is-reached is-current" aria-current="true"><span>Помірна</span></li>`),'the current step is «Помірна»');
 assert.equal((html.match(/class="home-claim-step[ "]/g)||[]).length,CONFIDENCE_STEPS.length,'all four levels are drawn');
 assert(text.includes(claim.population.description)&&text.includes(claim.comparator.description),'who and what was compared come from the claim');
 const shown=[...html.matchAll(/class="home-claim-effect-name">([^<]+)<\/span>[\s\S]*?--at:([\d.]+)%[\s\S]*?g = ([\d,]+)</g)].map(m=>[m[1],Number(m[2]),m[3]]);

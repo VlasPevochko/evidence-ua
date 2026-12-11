@@ -56,8 +56,11 @@ assert.deepEqual([r(more, 'EVR-000153').estimate, r(more, 'EVR-000153').lowerCI,
 const chart = parts.top.slice(0, parts.top.indexOf('</ul>'));
 assert.equal((chart.match(/<li class="bc-row/g) || []).length, 7);
 assert.equal((chart.match(/class="bc-row bc-null"/g) || []).length, 2, 'endurance and measured kidney filtration');
-assert.equal((chart.match(/cr-noci/g) || []).length, 2, 'upper/lower body strength have no CI in the source record');
-assert.equal((chart.match(/ДІ не наведено/g) || []).length, 2);
+// 2026-12-11: у записах EVR-000001/2 тепер є 95% ДІ, виписані з повного тексту метааналізу (PMC13600305, розд. 3.3.1–3.3.2):
+// сила верху 0,37–0,71, сила низу 0,38–0,71. Раніше тут було «два рядки без ДІ», бо записи їх не мали.
+assert.equal((chart.match(/cr-noci/g) || []).length, 0, 'every row now has an interval in its source record');
+assert.equal((chart.match(/ДІ не наведено/g) || []).length, 0);
+assert(chart.includes('aria-label="Сила, верх тіла: g +0,54, 95% ДІ від +0,37 до +0,71"') && chart.includes('aria-label="Сила, низ тіла: g +0,55, 95% ДІ від +0,38 до +0,71"'), 'the strength rows show the recorded intervals');
 for (const li of chart.split('<li').filter(x => x.includes('cr-noci'))) assert(!li.includes('bc-ci"'), 'no invented interval');
 assert(!/<svg[^>]*>[^<]*<text/.test(parts.top), 'labels are HTML, not SVG text');
 

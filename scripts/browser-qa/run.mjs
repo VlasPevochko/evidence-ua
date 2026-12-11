@@ -5597,10 +5597,12 @@ async function homeClaimFlow(browser, origin, viewport) {
         const track = document.querySelector('.home-claim-track').getBoundingClientRect();
         const marks = [...document.querySelectorAll('.home-claim-mark')].map(el => { const b = el.getBoundingClientRect(); return (b.left + b.right) / 2; });
         const dots = [...document.querySelectorAll('.home-claim-dot')].map(el => { const b = el.getBoundingClientRect(); return {x: (b.left + b.right) / 2, at: parseFloat(el.style.getPropertyValue('--at'))}; });
+        // 2026-12-11: риски 95% ДІ (.home-claim-ci) мають починатися й закінчуватися на своїх межах.
+        const cis = [...document.querySelectorAll('.home-claim-ci')].map(el => { const b = el.getBoundingClientRect(); return {left: b.left, right: b.right, lo: parseFloat(el.style.getPropertyValue('--lo')), hi: parseFloat(el.style.getPropertyValue('--hi'))}; });
         const links = [...card.querySelectorAll('.home-claim-links a')].map(a => Math.round(a.getBoundingClientRect().height));
         const prev = card.previousElementSibling?.getBoundingClientRect();
         return {width: box.width, left: box.left, right: box.right, vw: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth,
-          smallest: Math.min(...texts.map(el => parseFloat(getComputedStyle(el).fontSize))), track: {left: track.left, width: track.width}, marks, dots, links,
+          smallest: Math.min(...texts.map(el => parseFloat(getComputedStyle(el).fontSize))), track: {left: track.left, width: track.width}, marks, dots, cis, links,
           visible: getComputedStyle(card).display !== 'none' && box.height > 200, color: getComputedStyle(card.querySelector('h2')).color, bg: getComputedStyle(document.body).backgroundColor};
       });
       const tag = `${variant}:`;
@@ -5611,6 +5613,8 @@ async function homeClaimFlow(browser, origin, viewport) {
       const expectedMid = r.track.left + r.track.width * 0.5;
       check(where, Math.abs(r.marks[1] - expectedMid) <= 1.5, `${tag} the «середній» mark sits at 0.5 of the line (${r.marks[1].toFixed(1)} vs ${expectedMid.toFixed(1)})`);
       for (const dot of r.dots) check(where, Math.abs(dot.x - (r.track.left + r.track.width * dot.at / 100)) <= 1.5, `${tag} the point g=${dot.at / 100} sits at its value on the line`);
+      check(where, r.cis.length === 0 || r.cis.length === r.dots.length, `${tag} either every point has an interval bar or none does (${r.cis.length}/${r.dots.length})`);
+      for (const ci of r.cis) check(where, Math.abs(ci.left - (r.track.left + r.track.width * ci.lo / 100)) <= 1.5 && Math.abs(ci.right - (r.track.left + r.track.width * ci.hi / 100)) <= 1.5, `${tag} the 95% interval ${ci.lo / 100}–${ci.hi / 100} spans its bounds on the line`);
       const fold = page.locator('.home-claim-more');
       check(where, !(await page.locator('.home-claim-limit').isVisible()), `${tag} the limit and source start folded`);
       await fold.locator('summary').click();

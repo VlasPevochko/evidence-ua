@@ -28,7 +28,7 @@ assert(html.includes('data-story-share')&&html.includes('data-diet-story'),'exis
 for(const diet of dietCards)assert(html.includes(`data-story-finding="${evidence[diet.id].findings[0][0]}"`),`${diet.id}: the reviewed story finding is retained`);
 
 const page=fs.readFileSync('dist/nutrition.html','utf8');
-assert(page.includes('nutrition-diets.css?v=94'),'the redesigned cards load the current stylesheet');
+assert(page.includes('nutrition-diets.css?v=95'),'the redesigned cards load the current stylesheet');
 assert(page.includes('nutrition-diets-carousel.js?v=1'),'the generated page loads the carousel controller');
 
 console.log(`Diet carousel: accessible controls, ${dietCards.length} stable cards, artwork pairs, expanded details and keyboard navigation passed.`);

@@ -58,7 +58,10 @@ const historicalDietCopy=text=>{
   (row,doi)=>dietTrialDois.has(doi)?'':row);
  return dietEditorialChanges.reduce((html,[current,historical])=>html.replaceAll(current,historical),withoutTrials);
 };
-const retainedDietText=text=>historicalDietCopy(withoutDietStories(withoutDietCarousel(singleDietArt(text))));
+// 2026-12-12 («глибше, а не ширше»): новий блок «Що на тарілці» переказує перелік продуктів із джерела дієти (Середземноморська: MEDAS, PREDIMED).
+// Він додає, а не переписує: прибираємо лише його, щоб історичний хеш і далі охороняв усі наявні висновки, джерела й застереження.
+const withoutDietProducts=text=>text.replace(/<div class="nd-products" data-diet-products="[^"]*">[\s\S]*?<p class="nd-source-note">Звірено з повним текстом статті [^<]*<\/p><\/div>/g,'').replace("\nimport {products,PRODUCTS_CHECKED} from './products.mjs';",'').replace(/^const productsHTML=id=>\{[\s\S]*?^};\n/m,'').replace('${productsHTML(d.id)}','');
+const retainedDietText=text=>historicalDietCopy(withoutDietProducts(withoutDietStories(withoutDietCarousel(singleDietArt(text)))));
 // 2026-11-03 («Довіра», спільне застереження): збірка вставляє в кожну сторінку один рядок застереження (<div class="eua-site-notice">…</div>) перед кінцевими
 // скриптами та підключає site-notice.css у <head>. Наукових блоків це не торкається; для звірки зі старим еталоном прибираємо лише ці два вставлені місця.
 const withoutSiteNotice=html=>html.replace(/<div class="eua-site-notice"[\s\S]*?<\/div>\n?/,'').replace(/<link rel="stylesheet" href="\.\/site-notice\.css\?v=\d+">/,'');

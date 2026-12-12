@@ -5,6 +5,7 @@ import {catalog,findAreas} from './catalog.mjs';
 import {pathCard} from './learning-ui.mjs';
 export {pathCard};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// 2026-12-11 (owner: «3 прибрати»): the English lab name (Muscle Lab…) is not shown above the Ukrainian title; it stays in the catalog for search.
 export function areaCard(area){
  const artwork={muscle:'muscle-lab-art-v1.webp',cell:'cell-atlas-card-v1.webp',nutrition:'card-thumb-nutrition-v1.webp',supplements:'card-thumb-supplements-v1.webp',movement:'card-thumb-movement-v1.webp',sleep:'card-thumb-sleep-v1.webp'}[area.id];
  // Мініатюра в двох палітрах (2026-11-01): оригінал для «Зеленого», фіолетова копія (-cosmic) для космосу; сторінка показує одну з двох (img[data-art] у page-pine.css і palette-cosmic.css).
@@ -19,7 +20,7 @@ export function areaCard(area){
  const size=photo?'width="240" height="240"':'width="480" height="180"';
  const tile=`area-visual${photo?' area-visual-photo':''}`;
  const visual=!artwork?'':single?`<div class="${tile}" aria-hidden="true"><img src="./${artwork}" alt="" loading="lazy" ${size}></div>`:`<div class="${tile}" aria-hidden="true"><img src="./${artwork}" alt="" loading="lazy" ${size} data-art="green"><img src="./${cosmic}" alt="" loading="lazy" ${size} data-art="cosmic"></div>`;
- return `<article class="area-card">${visual}<p class="area-kind">${esc(area.lab)}</p><h3>${esc(area.title)}</h3><p>${esc(area.description)}</p><p class="area-status"><strong>${esc(area.state)}</strong><br>${esc(area.review)}</p><a class="area-open" href="${esc(area.href)}">Відкрити напрям <span aria-hidden="true">→</span></a>${area.units.length?`<details><summary>Матеріали напряму</summary><div class="unit-links">${area.units.map(u=>`<a href="${esc(u.href)}">${esc(u.title)} →</a>`).join('')}</div></details>`:''}</article>`;
+ return `<article class="area-card">${visual}${/[А-ЯҐЄІЇа-яґєії]/.test(area.lab||'')?`<p class="area-kind">${esc(area.lab)}</p>`:''}<h3>${esc(area.title)}</h3><p>${esc(area.description)}</p><p class="area-status"><strong>${esc(area.state)}</strong><br>${esc(area.review)}</p><a class="area-open" href="${esc(area.href)}">Відкрити напрям <span aria-hidden="true">→</span></a>${area.units.length?`<details><summary>Матеріали напряму</summary><div class="unit-links">${area.units.map(u=>`<a href="${esc(u.href)}">${esc(u.title)} →</a>`).join('')}</div></details>`:''}</article>`;
 }
 export function mountDirectory(root=document){
  let group='all',kind='all';const search=root.querySelector('#area-search'),view=root.defaultView;

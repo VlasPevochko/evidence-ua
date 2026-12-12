@@ -114,3 +114,7 @@
  .nd-carousel-controls button,.nd-carousel-progress span,.nd-art img{transition:none}
  .nd-grid[data-diet-carousel]{scroll-behavior:auto}
 }
+/* Що на тарілці: перелік продуктів із джерела дієти (Середземноморська: MEDAS, PREDIMED). */
+.nd-products{padding:0 32px 26px}.nd-products-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr);gap:28px}.nd-products ul{margin:0;padding-left:18px}.nd-products li{font-size:14px;color:#c7cbd0;line-height:1.7;margin:0 0 8px;padding-left:4px}.nd-products-excluded li{color:#9da6ad}.nd-products-note{font-size:12px;line-height:1.7;color:#9da6ad;margin:14px 0 0;padding-top:14px;border-top:1px solid var(--nd-line)}
+@media(max-width:1050px){.nd-products-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.nd-products-eat{grid-column:1/-1}}
+@media(max-width:600px){.nd-products{padding:0 20px 22px}.nd-products-grid{grid-template-columns:minmax(0,1fr);gap:16px}.nd-products li{font-size:13px}}

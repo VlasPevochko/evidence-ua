@@ -24,6 +24,33 @@ def restore_historical_missing_ci(root):
         numbers[0].tail = ' · 95% ДІ 0–0'
 
 
+CONFIDENCE_CODES = {
+    'high': ('HIGH', 'Висока впевненість'),
+    'moderate': ('MODERATE', 'Помірна впевненість'),
+    'low': ('LOW', 'Низька впевненість'),
+    'very_low': ('VERY LOW', 'Дуже низька впевненість'),
+    'insufficient': ('INSUFFICIENT', 'Недостатньо даних'),
+}
+
+
+def restore_historical_confidence_badges(root):
+    """2026-12-11: badges show only the Ukrainian level name.
+
+    Historically: <b>MODERATE</b> — Помірна впевненість. Restore that only when the
+    badge's level attribute and its Ukrainian name match exactly, so a changed
+    confidence level still changes the digest.
+    """
+    for badge in root.xpath('//span[contains(concat(" ",normalize-space(@class)," ")," eua-confidence ")]'):
+        level = badge.get('data-confidence')
+        assert level in CONFIDENCE_CODES, f'Unknown confidence level: {level}'
+        code, label = CONFIDENCE_CODES[level]
+        bold = badge.findall('b')
+        assert len(bold) == 1 and len(badge) == 1, 'Confidence badge structure changed'
+        assert (badge.text or '') == '' and bold[0].text == label and (bold[0].tail or '') == '', 'Confidence badge text changed'
+        bold[0].text = code
+        bold[0].tail = ' — ' + label
+
+
 INTERVAL_TYPE_LABELS = (
     ('beta-alanine-source-SRC-000103', 'Парестезія — Відношення шансів: ', '8,9 ',
      ' · 95% Байєсівський інтервал вірогідності 2,2–32,6', ' · 95% ДІ 2,2–32,6'),
@@ -36,6 +63,7 @@ INTERVAL_TYPE_LABELS = (
 
 def restore_historical_rendering(root):
     restore_historical_missing_ci(root)
+    restore_historical_confidence_badges(root)
     # The stored interval types were previously discarded by the shared UI.
     # Match the exact source, outcome, estimate AND bounds; never mask data edits.
     for source_id, label, estimate, corrected, historical in INTERVAL_TYPE_LABELS:

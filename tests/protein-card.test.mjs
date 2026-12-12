@@ -36,6 +36,13 @@ assert.deepEqual([r('EVR-000104').estimate, r('EVR-000104').lowerCI, r('EVR-0001
 assert(r('EVR-000106').lowerCI < 0 && r('EVR-000106').upperCI > 0, 'No-training effect interval crosses zero');
 for (const text of ['+2,49 кг', '+0,3 кг', '1,03–2,2', 'ефекту не виявлено', 'Чого ми не стверджуємо', 'Час прийому', 'Найкращий вид білка'])
   assert(section.includes(text), 'Missing: ' + text);
+// 2026-12-11: the effect bars show the 95% CI from the same records (standard of the other dossiers): text under the bar,
+// a whisker on the bar at lower/training … upper/training, and a screen-reader label with both bounds.
+for (const text of ['95% ДІ 0,64…4,33 кг', '95% ДІ 0,09…0,52 кг', 'від 0,64 до 4,33 кг', 'від 0,09 до 0,52 кг', '95% довірчий інтервал. Середні значення'])
+  assert(section.includes(text), 'Missing interval: ' + text);
+assert(section.includes('class="pc-ci" style="left:2.4%;width:13.6%"'), '1RM whisker 0,64–4,33 of 27 kg');
+assert(section.includes('class="pc-ci" style="left:8.2%;width:39.1%"'), 'FFM whisker 0,09–0,52 of 1,1 kg');
+assert.equal((section.match(/class="pc-ci"/g) || []).length, 2);
 // Nunes leg-strength SMD 0.40 has an inconsistent printed CI and must not be used.
 assert(!proteinBase.records.some(x => x.result.estimate === 0.40));
 

@@ -7,7 +7,7 @@ import {learningNotesHTML} from '../src/platform/learning-notes.mjs';
 import {catalog} from '../src/platform/catalog.mjs';
 import {homeLearningHTML} from '../src/platform/learning-ui.mjs';
 import {homeSpectrumHTML} from '../src/platform/home-spectrum.mjs';
-import {homeDirectionsHTML} from '../src/platform/home-directions.mjs';
+import {homeDirectionsHTML,shownSubtitle} from '../src/platform/home-directions.mjs';
 import {materials} from '../src/platform/materials.mjs';
 import {homeFreshGridHTML} from '../src/platform/home-fresh.mjs';
 import {atlasZonesFrom,withAtlasZones} from '../src/platform/home-atlas-sky.mjs';
@@ -33,7 +33,7 @@ for(const area of catalog.areas.filter(a=>a.available))for(const href of [area.h
 }
 fs.writeFileSync('dist/platform-catalog.js',fs.readFileSync('src/platform/catalog.mjs','utf8').replace("'../evidence/core/entities.mjs'","'./evidence/entities.js?v=54'"));
 const positions={muscle:'18.5%',nutrition:'34%',supplements:'50%',cell:'3%',movement:'3%',sleep:'75%'};
-const homeTopics=catalog.areas.filter(a=>a.available).map(a=>({id:a.id,title:a.title,subtitle:a.lab,href:a.id==='supplements'?'#supplement-library':a.href,state:a.state,position:positions[a.id]||'50%'}));
+const homeTopics=catalog.areas.filter(a=>a.available).map(a=>({id:a.id,title:a.title,subtitle:shownSubtitle(a.lab),href:a.id==='supplements'?'#supplement-library':a.href,state:a.state,position:positions[a.id]||'50%'}));
 const homeDirections=homeDirectionsHTML(homeTopics);
 fs.writeFileSync('dist/home-catalog.js','// Generated from the shared catalog. Available pages only.\nwindow.EvidenceUAHomeTopics='+JSON.stringify(homeTopics)+';\n');
 fs.writeFileSync('dist/home-feedback.js',fs.readFileSync('src/platform/home-feedback.mjs','utf8').replace("'./materials.mjs'","'./platform-materials.js?v=109'"));

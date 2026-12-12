@@ -31,7 +31,7 @@
     const card = document.createElement('a');
     card.className = 'topic-card'; card.dataset.area=id; card.style.setProperty('--topic-x', position);card.href=href;
     const strong = document.createElement('strong'); strong.textContent = title;
-    const small = document.createElement('small'); small.textContent = subtitle;
+    const small = document.createElement('small'); small.textContent = subtitle; if (!subtitle) small.style.display = 'none'; // 2026-12-11: no English lab name under the Ukrainian title
     const state = document.createElement('span'); state.className = 'topic-state'; state.textContent = readiness+' · Відкрити →';
     card.append(strong, small, state); cards.append(card);
   });

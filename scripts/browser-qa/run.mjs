@@ -593,8 +593,9 @@ async function nutritionFlow(browser, origin, viewport) {
   await page.mouse.click(4,Math.min(200,viewport.height-1));
   check(where,!(await utilities.evaluate(n=>n.open)),'outside click closes the utilities');
   if(viewport.width<=760){
-    const strip=await page.locator('.nd-grid').evaluate(n=>({scroll:n.scrollWidth,client:n.clientWidth,overflow:getComputedStyle(n).overflowX}));
-    check(where,strip.overflow==='auto'&&strip.scroll>strip.client+50,'diets keep their phone strip');
+    // 2026-12-13 («Так, колодою»): the diets are a deck, still one row of cards, but moved by the script (overflow hidden, pan-y), not scrolled natively.
+    const strip=await page.locator('.nd-grid').evaluate(n=>({scroll:n.scrollWidth,client:n.clientWidth,overflow:getComputedStyle(n).overflowX,touch:getComputedStyle(n).touchAction}));
+    check(where,strip.overflow==='hidden'&&strip.touch==='pan-y'&&strip.scroll>strip.client+50,`diets keep their phone strip as a deck (${JSON.stringify(strip)})`);
   }
   await page.locator('.nutrition-branch[href="./nutrition-inside.html"]').click();
   await page.waitForSelector('#nl-cell');

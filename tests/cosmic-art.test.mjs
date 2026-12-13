@@ -41,7 +41,9 @@ const pair=(html,original,cosmic,what)=>{
 };
 const nutrition=read('dist/nutrition.html'),ids=[...dietOld.matchAll(/<view id="view-([a-z-]+)"/g)].map(m=>m[1]);
 assert.equal(ids.length,8,'eight diets in the sprite');
-for(const id of ids)pair(nutrition,`diet-art.svg?v=87#view-${id}`,`diet-art-cosmic.svg?v=2#view-${id}`,`diet tile ${id}`);
+// 2026-12-13 (рішення власника): плитки дієт показують фото страв на світлому дереві, одне для обох палітр (як cell-atlas-card-v1.webp),
+// тож пари на сторінці більше немає. Спрайти лишаються історією, перефарбування вище перевіряється далі; фото перевіряє tests/nutrition-diet-photos.test.mjs.
+for(const id of ids)assert(nutrition.includes(`<img class="nd-photo" src="./diet-photos/${id}.webp?v=1"`)&&!nutrition.includes(`diet-art.svg?v=87#view-${id}`),`diet tile ${id}: one dish photo instead of the SVG pair`);
 pair(read('dist/sleep.html'),'home-sleep.svg','home-sleep-cosmic.svg','sleep hero');
 const atlas=read('dist/atlas.html');
 assert.match(atlas,/<img src="\.\/atlas-body-views\.webp" class="atlas-figure" alt=""/,'both Atlas palettes use the same anatomy illustration');

@@ -32,5 +32,5 @@ assert.equal((section.match(/data-diet-products=/g)||[]).length,Object.keys(prod
 assert(card.includes('ЇСТИ ЧАСТІШЕ')&&card.includes('ОБМЕЖУВАТИ')&&card.includes('НЕ ВКЛЮЧАЄМО'),'three groups are labelled');
 const css=fs.readFileSync('dist/nutrition-diets.css','utf8');
 assert(/\.nd-products-grid\{[^}]*grid-template-columns/.test(css)&&/@media\(max-width:600px\)\{\.nd-products/.test(css),'products block has desktop and phone layouts');
-assert(html.includes('nutrition-diets.css?v=96'),'stylesheet version was bumped');
+assert(html.includes('nutrition-diets.css?v=97'),'stylesheet version was bumped');
 console.log('nutrition-diet-products: ok');

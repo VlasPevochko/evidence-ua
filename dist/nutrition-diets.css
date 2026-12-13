@@ -122,3 +122,15 @@
 .nd-products{padding:0 32px 26px}.nd-products-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr);gap:28px}.nd-products ul{margin:0;padding-left:18px}.nd-products li{font-size:14px;color:#c7cbd0;line-height:1.7;margin:0 0 8px;padding-left:4px}.nd-products-excluded li{color:#9da6ad}.nd-products-note{font-size:12px;line-height:1.7;color:#9da6ad;margin:14px 0 0;padding-top:14px;border-top:1px solid var(--nd-line)}
 @media(max-width:1050px){.nd-products-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.nd-products-eat{grid-column:1/-1}}
 @media(max-width:600px){.nd-products{padding:0 20px 22px}.nd-products-grid{grid-template-columns:minmax(0,1fr);gap:16px}.nd-products li{font-size:13px}}
+/* Колода дієт (рішення власника 2026-12-13, «Так, колодою»): як у вправах, рейку рухає скрипт разом зі стосом (nutrition-diets-carousel.js),
+   тому браузер не гортає її сам: без власної прокрутки й прилипання. Відкрита картка лежить рівно й заповнює рейку, як раніше.
+   Зменшення руху: звичайний ряд, що гортається й прилипає, як раніше. */
+.nd-grid[data-diet-carousel]{overflow-x:hidden;touch-action:pan-y;scroll-snap-type:none;scroll-behavior:auto;scrollbar-width:none;padding-top:18px;padding-bottom:26px}
+.nd-grid[data-diet-carousel]::-webkit-scrollbar{display:none}
+.nd-grid[data-diet-carousel]>.nd-card{transform-origin:50% 50%}
+.nd-grid[data-diet-carousel]>.nd-card[data-deck-under]{pointer-events:none}
+.nd-grid[data-diet-carousel][data-diet-reading]>.nd-card[open]{flex-basis:100%;margin-inline:0}
+@media(prefers-reduced-motion:reduce){
+ .nd-grid[data-diet-carousel]{overflow-x:auto;touch-action:auto;scroll-snap-type:x mandatory;scrollbar-width:thin}
+ .nd-grid[data-diet-carousel]::-webkit-scrollbar{display:block}
+}

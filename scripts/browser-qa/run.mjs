@@ -593,8 +593,9 @@ async function nutritionFlow(browser, origin, viewport) {
   await page.mouse.click(4,Math.min(200,viewport.height-1));
   check(where,!(await utilities.evaluate(n=>n.open)),'outside click closes the utilities');
   if(viewport.width<=760){
-    const strip=await page.locator('.nd-grid').evaluate(n=>({scroll:n.scrollWidth,client:n.clientWidth,overflow:getComputedStyle(n).overflowX}));
-    check(where,strip.overflow==='auto'&&strip.scroll>strip.client+50,'diets keep their phone strip');
+    // 2026-12-13 («Так, колодою»): the diets are a deck, still one row of cards, but moved by the script (overflow hidden, pan-y), not scrolled natively.
+    const strip=await page.locator('.nd-grid').evaluate(n=>({scroll:n.scrollWidth,client:n.clientWidth,overflow:getComputedStyle(n).overflowX,touch:getComputedStyle(n).touchAction}));
+    check(where,strip.overflow==='hidden'&&strip.touch==='pan-y'&&strip.scroll>strip.client+50,`diets keep their phone strip as a deck (${JSON.stringify(strip)})`);
   }
   await page.locator('.nutrition-branch[href="./nutrition-inside.html"]').click();
   await page.waitForSelector('#nl-cell');
@@ -1523,6 +1524,11 @@ async function dietStoryFlow(browser, origin, viewport) {
   check(where, await stories.count() === 8, 'all eight diet cards have story creatives');
   for (let index = 0; index < await stories.count(); index++) {
     const story = stories.nth(index);
+    // The diets are a deck (2026-12-13): the next diet comes on top with the arrow, which also closes the one that was open.
+    if (index > 0) {
+      await page.locator('[data-diet-next]').click();
+      await page.waitForFunction(expected => document.querySelector('[data-diet-count]')?.textContent === `${String(expected).padStart(2, '0')} / 08`, index + 1);
+    }
     await page.locator('.nd-card').nth(index).locator(':scope > summary').click();
     await story.locator(':scope > summary').click();
     const canvas = story.locator('canvas');
@@ -1575,6 +1581,40 @@ async function dietCarouselFlow(browser, origin, viewport) {
   check(where, initial.centered, 'the first illustrated card starts centered');
   check(where, initial.artHeight >= (viewport.width <= 760 ? 180 : 210), 'the artwork is prominent at this viewport');
   check(where, !initial.pageOverflow, 'the carousel does not cause page-level horizontal overflow');
+  // Колода (рішення власника 2026-12-13, «Так, колодою»): як у вправах, стрічку рухає скрипт, і стос іде за пальцем у тому самому кадрі.
+  // Відстань між верхньою карткою й наступною (вона в стосі) після кожного руху пальця має змінюватися лише в один бік, без ривків назад.
+  if (!(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches))) {
+    const deck = await page.evaluate(async () => {
+      const rail = document.querySelector('[data-diet-carousel]'), style = getComputedStyle(rail);
+      rail.scrollIntoView({block: 'center', behavior: 'instant'});
+      const [first, second] = rail.querySelectorAll('.nd-card');
+      const step = second.offsetLeft - first.offsetLeft;
+      const r = rail.getBoundingClientRect(), y = r.top + r.height * 0.4, x0 = r.left + r.width * 0.7;
+      const top = first.getBoundingClientRect(), under = second.getBoundingClientRect();
+      const hit = under.right > top.right + 2 ? document.elementFromPoint((top.right + under.right) / 2, top.top + top.height / 2)?.closest('.nd-card') : null;
+      const stacked = {transform: getComputedStyle(second).transform !== 'none', under: second.hasAttribute('data-deck-under'), tapsUnder: hit === second};
+      const fire = (type, x) => rail.dispatchEvent(new PointerEvent(type, {pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, bubbles: true, cancelable: true}));
+      const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+      const gaps = [];
+      fire('pointerdown', x0);
+      for (let k = 1; k <= 12; k++) {
+        fire('pointermove', x0 - k * step * 0.05);
+        gaps.push(second.getBoundingClientRect().left - first.getBoundingClientRect().left);
+        await frame();
+      }
+      fire('pointerup', x0 - 12 * step * 0.05);
+      return {touchAction: style.touchAction, overflow: style.overflowX, snap: style.scrollSnapType, stacked, gaps: gaps.map(g => Math.round(g * 10) / 10)};
+    });
+    check(where, deck.touchAction === 'pan-y' && deck.overflow === 'hidden' && deck.snap === 'none', `the page scrolls up and down and the deck sideways only by the script (${JSON.stringify(deck)})`);
+    check(where, deck.stacked.transform && deck.stacked.under && !deck.stacked.tapsUnder, `the next diet lies under the top card and does not catch taps (${JSON.stringify(deck.stacked)})`);
+    check(where, deck.gaps.every((g, i) => i === 0 || g >= deck.gaps[i - 1] - 0.5) && deck.gaps[deck.gaps.length - 1] > deck.gaps[0] + 20, `the stack trails or jerks back during a swipe (${deck.gaps.join(', ')})`);
+    await page.waitForFunction(() => document.querySelector('[data-diet-count]')?.textContent === '02 / 08');
+    await waitForCentered(1);
+    check(where, await count.innerText() === '02 / 08', 'a swipe over half a card puts the next diet on top');
+    await previous.click();
+    await page.waitForFunction(() => document.querySelector('[data-diet-count]')?.textContent === '01 / 08');
+    await waitForCentered(0);
+  }
 
   await next.click();
   await page.waitForFunction(() => document.querySelector('[data-diet-count]')?.textContent === '02 / 08');
@@ -1620,6 +1660,18 @@ async function dietCarouselFlow(browser, origin, viewport) {
   check(where, await count.innerText() === '08 / 08', 'the carousel cannot advance past the final card');
   check(where, seen.pageErrors.length === 0 && seen.console.length === 0 && seen.external.length === 0, `the carousel raises no runtime or third-party errors: ${[...seen.pageErrors, ...seen.console, ...seen.external].join(' | ')}`);
   await context.close();
+  // Зменшений рух: дієти лежать звичайним рядом без стосу й повороту, рядок гортається сам і прилипає, «далі» переходить одразу.
+  const still = await open(browser, origin, viewport, '/nutrition.html', {contextOptions: {reducedMotion: 'reduce'}});
+  await still.page.waitForFunction(() => document.querySelector('[data-diet-carousel]')?.dataset.carouselReady === 'true');
+  const flat = await still.page.evaluate(() => {
+    const rail = document.querySelector('[data-diet-carousel]'), style = getComputedStyle(rail);
+    return {cards: [...rail.querySelectorAll('.nd-card')].every(card => getComputedStyle(card).transform === 'none'), overflow: style.overflowX, snap: style.scrollSnapType};
+  });
+  check(where, flat.cards && flat.overflow === 'auto' && flat.snap.startsWith('x'), `with reduced motion the diets are not a plain snapping row (${JSON.stringify(flat)})`);
+  await still.page.locator('[data-diet-next]').click();
+  await still.page.waitForFunction(() => document.querySelector('[data-diet-count]')?.textContent === '02 / 08');
+  check(where, still.seen.pageErrors.length === 0 && still.seen.console.length === 0, `reduced motion raises no runtime errors: ${[...still.seen.pageErrors, ...still.seen.console].join(' | ')}`);
+  await still.context.close();
 }
 
 async function shapesFlow(browser, origin, viewport) {

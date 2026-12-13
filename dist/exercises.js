@@ -461,10 +461,11 @@ function mountRail(win, {track, bar, previous, next, counter, scale}) {
   let drag = null;
   let dragged = false;
   track.addEventListener('pointerdown', event => {
+    // Any new press, the mouse's too, starts fresh: the click after a swipe is swallowed, never the next tap or click.
+    dragged = false;
     if (still() || event.pointerType === 'mouse' || !event.isPrimary) return;
     stop();
     drag = {id: event.pointerId, x: event.clientX, y: event.clientY, left: track.scrollLeft, start: current, moving: false, last: [[event.timeStamp, event.clientX]]};
-    dragged = false;
   });
   track.addEventListener('pointermove', event => {
     if (!drag || event.pointerId !== drag.id) return;
@@ -484,6 +485,8 @@ function mountRail(win, {track, bar, previous, next, counter, scale}) {
     const {moving, last, x, start} = drag;
     drag = null;
     if (!moving) return;
+    // A phone sends no click after a pan, so the guard stands only for the click that would end this pull.
+    win.setTimeout?.(() => { dragged = false; }, 400);
     const [[t0, x0]] = last, [t1, x1] = last[last.length - 1];
     const velocity = event.type === 'pointercancel' || t1 - t0 < 1 ? 0 : (x1 - x0) / (t1 - t0);
     const target = swipeTarget({start, dx: event.clientX - x, velocity, step: stepOf(cards()), total: cards().length});

@@ -366,6 +366,7 @@ assert(!/behavior: 'smooth'/.test(exJs), 'no native smooth scrolling: the browse
 assert.match(exJs, /const place = left => \{\n    track\.scrollLeft = [^\n]*\n[^\n]*\n    update\(\);/, 'the rail and the stack move in the same frame');
 assert.match(exJs, /addEventListener\('pointermove'/, 'a sideways pull moves the deck');
 assert.match(exJs, /addEventListener\('wheel'[^]*?\{passive: false\}\)/, 'the trackpad moves the deck from the script');
+assert.match(exJs, /addEventListener\('pointerdown', event => \{\n[^\n]*\n    dragged = false;\n    if \(still\(\)/, 'a new press (the mouse too) clears the swipe guard, so the click after a swipe never swallows the next one');
 assert.match(exJs, /if \(dragged\) \{ event\.preventDefault\(\); event\.stopPropagation\(\)/, 'a swipe does not open the card under the finger');
 assert.match(exJs, /if \(flat\) \{[^]*?face\.style\.transform = face\.style\.opacity = item\.style\.zIndex = ''/, 'reduced motion: no stack, no turn');
 assert.match(exJs, /addEventListener\('focusin'/, 'Tab to a card under the stack brings it on top');

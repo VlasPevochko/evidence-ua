@@ -106,9 +106,11 @@ a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{ou
 .ex-filters-body{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;padding:2px 0 6px}
 
 /* Deck (owner 2026-12-09: «2 варіант»; like the cards effect of the Swiper library). Description and limits: docs/EXERCISES_CAROUSEL.md.
-   Still a native scroller: one card snaps to the centre; the script (deckPose) pulls the cards still to come back under it, so they lie as a stack. */
+   Since 2026-12-13 (owner: the deck shook on a phone and made him feel sick) the rail does not scroll by itself: the script moves it with the
+   finger, wheel, buttons and keys and draws the stack (deckPose) in the same frame. The page still scrolls up and down (touch-action:pan-y).
+   Reduced motion keeps the native row that snaps one card to the centre. */
 .ex-carousel{margin:0;container-type:inline-size}
-.ex-grid[data-ex-rail]{--ex-slide:min(360px,80cqw);display:flex;align-items:stretch;gap:0;overflow-x:auto;overflow-y:hidden;padding:20px calc((100cqw - var(--ex-slide)) / 2) 26px;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none}
+.ex-grid[data-ex-rail]{--ex-slide:min(360px,80cqw);display:flex;align-items:stretch;gap:0;overflow-x:hidden;overflow-y:hidden;padding:20px calc((100cqw - var(--ex-slide)) / 2) 26px;touch-action:pan-y;scroll-behavior:auto;overscroll-behavior-x:contain;scrollbar-width:none}
 .ex-grid[data-ex-rail]::-webkit-scrollbar{display:none}
 .ex-grid[data-ex-rail]:focus-visible{outline:2px solid var(--atlas-cyan);outline-offset:2px}
 .ex-grid[data-ex-rail]>.ex-card-item{position:relative;display:flex;flex:0 0 var(--ex-slide);min-width:0;scroll-snap-align:center;scroll-snap-stop:always}
@@ -133,8 +135,8 @@ a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{ou
 .ex-mark--gap::before{display:none}
 
 @media (max-width:640px){.ex-filters-body{grid-template-columns:1fr 1fr}}
-/* No motion: the script leaves the cards flat, so the deck is a plain row of cards with a gap. */
-@media (prefers-reduced-motion:reduce){.ex-grid[data-ex-rail]{gap:12px;scroll-behavior:auto}.ex-mark::before,.ex-rail-btn,.ex-filters>summary::after{transition:none}}
+/* No motion: the script leaves the cards flat, so the deck is a plain native row of cards with a gap that snaps one card to the centre. */
+@media (prefers-reduced-motion:reduce){.ex-grid[data-ex-rail]{gap:12px;scroll-behavior:auto;overflow-x:auto;touch-action:auto;scroll-snap-type:x mandatory}.ex-mark::before,.ex-rail-btn,.ex-filters>summary::after{transition:none}}
 /* Print: every exercise on paper as text (frames, stack and deck controls are left out). */
 @media print{
   .ex-grid[data-ex-rail]{display:grid;grid-template-columns:1fr 1fr;gap:12px;overflow:visible;padding:0}

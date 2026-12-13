@@ -427,7 +427,9 @@ async function exerciseCarouselFlow(browser, origin, viewport) {
       height: document.documentElement.scrollHeight, buttons};
   });
   check(where, geo.overflow <= 1, `the page scrolls sideways by ${geo.overflow}px`);
-  check(where, geo.scroller && /x/.test(geo.snap) && /mandatory/.test(geo.snap), `the deck is a snapping rail (${geo.snap})`);
+  // 2026-12-13 (власник: колода на телефоні трусилась аж до нудоти): стрічка сама не гортається й не прилипає (браузер зсунув би її на кадр раніше
+  // за стос), її рухає скрипт; прилипання лишилось для зменшеного руху (крок 7).
+  check(where, geo.scroller && !/mandatory|proximity/.test(geo.snap), `the deck is a rail moved by the script, without native snapping (${geo.snap})`);
   check(where, geo.buttons.length === 2 && geo.buttons.every(([w, h]) => w >= 44 && h >= 44), `deck buttons are 44px targets (${JSON.stringify(geo.buttons)})`);
   check(where, geo.first[0] >= geo.railLeft - 1 && geo.first[1] <= geo.railRight + 1, 'the top card is whole on screen');
   // Стос: краї двох наступних карток видно справа від верхньої, і вони не виходять за стрічку; п'ята вже не лежить у кадрі окремою карткою.
@@ -477,6 +479,32 @@ async function exerciseCarouselFlow(browser, origin, viewport) {
   check(where, (await state()).on[0] === 1, 'ArrowRight does not move the deck');
   await page.keyboard.press('End'); await settle();
   check(where, (await state()).on[0] === total - 1, 'End does not reach the last exercise');
+  // Палець (2026-12-13): свайп рухає стрічку зі скрипта, і стос іде за пальцем у тому самому кадрі. Міряємо відстань між верхньою карткою й
+  // наступною (вона лежить у стосі) одразу після кожного руху пальця: якщо стос не відстає, ця відстань змінюється лише в один бік, без ривків назад.
+  await page.locator('#ex-results').evaluate(node => { node.scrollLeft = 0; }); await settle();
+  const swipe = await page.evaluate(async () => {
+    const rail = document.querySelector('#ex-results'), style = getComputedStyle(rail);
+    rail.scrollIntoView({block: 'center', behavior: 'instant'});
+    const r = rail.getBoundingClientRect(), y = r.top + r.height * 0.6, x0 = r.left + r.width * 0.75;
+    const [first, second] = rail.children;
+    const step = second.getBoundingClientRect().left - first.getBoundingClientRect().left;
+    const fire = (type, x) => rail.dispatchEvent(new PointerEvent(type, {pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, bubbles: true, cancelable: true}));
+    const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+    const gaps = [];
+    fire('pointerdown', x0);
+    for (let k = 1; k <= 12; k++) {
+      fire('pointermove', x0 - k * step * 0.05);
+      gaps.push(second.firstElementChild.getBoundingClientRect().left - first.firstElementChild.getBoundingClientRect().left);
+      await frame();
+    }
+    fire('pointerup', x0 - 12 * step * 0.05);
+    return {touchAction: style.touchAction, overflow: style.overflowX, gaps: gaps.map(g => Math.round(g * 10) / 10)};
+  });
+  await settle();
+  check(where, swipe.touchAction === 'pan-y' && swipe.overflow === 'hidden', `the page scrolls up and down and the deck sideways only by the script (${JSON.stringify(swipe)})`);
+  check(where, swipe.gaps.every((g, i) => i === 0 || g >= swipe.gaps[i - 1] - 0.5) && swipe.gaps[swipe.gaps.length - 1] > swipe.gaps[0] + 20, `the stack trails or jerks back during a swipe (${swipe.gaps.join(', ')})`);
+  s = await state();
+  check(where, s.on[0] === 1 && await onTop() === 1, `a swipe over half a card does not put the next card on top: ${JSON.stringify(s)}`);
   // Tab до картки під стосом кладе її зверху.
   await page.locator('#ex-results').evaluate(node => { node.scrollLeft = 0; }); await settle();
   await page.locator('.ex-card-title a').nth(7).focus(); await settle();

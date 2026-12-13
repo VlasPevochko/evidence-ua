@@ -336,8 +336,8 @@ export function railMarks(entries) {
 }
 
 // --- Deck («2 варіант», 2026-12-09; like the cards effect of the Swiper library) -------------------
-// The rail is still a native scroller that snaps one card to the centre (touch, trackpad, keys and screen readers work as before);
-// the pose only pulls the cards still to come back under the top card, so they lie as a stack, and turns the swiped one away.
+// The rail is still one list of cards laid out in a row (keys and screen readers work as before); since 2026-12-13 the script moves it
+// (mountRail), and the pose pulls the cards still to come back under the top card, so they lie as a stack, and turns the swiped one away.
 // p: the card's distance from the top card in cards (0 = on top, 1 = next, −1 = just swiped away); step: px between cards in the scroller.
 export function deckPose(p, step) {
   if (p >= 0) {
@@ -349,32 +349,53 @@ export function deckPose(p, step) {
   return {x: p * 24, rotate: p * 7, scale: 1, opacity: Math.max(0, Math.min(1, (1 + p) / 0.4)), onTop: p > -0.5};
 }
 
-// The card on top for a scroll position (the scroller snaps card i to the centre at scrollLeft = i × step).
+// The card on top for a scroll position (card i is in the centre at scrollLeft = i × step).
 export const deckIndex = (scrollLeft, step, total) =>
   total < 1 ? -1 : Math.max(0, Math.min(total - 1, Math.round(scrollLeft / Math.max(1, step))));
 
 export const railCountText = ({first, last}, total) =>
   first < 0 ? '' : first === last ? `${first + 1} / ${total}` : `${first + 1}–${last + 1} / ${total}`;
 
-// Browser behaviour of the deck: poses, counter, scale cursor, buttons, keys, focus. Snapping comes from CSS.
+// Where a swipe lands (owner 2026-12-13: on a phone the deck shook so hard it made him feel sick). One card per swipe, as with the old
+// scroll-snap-stop: a quick flick or a pull past 15% of a card goes one card on; anything less goes back to the card it started from.
+// dx: finger travel in px (negative = leftwards = towards the next card); velocity: px per ms at release, same sign.
+export function swipeTarget({start, dx, velocity = 0, step, total}) {
+  if (total < 1) return -1;
+  const pulled = -dx / Math.max(1, step);
+  const flick = Math.abs(velocity) > 0.35 ? -Math.sign(velocity) : 0;
+  const move = flick || (Math.abs(pulled) > 0.15 ? Math.sign(pulled) : 0);
+  return Math.max(0, Math.min(total - 1, start + move));
+}
+
+// Ease-out for the deck's own glide (t from 0 to 1).
+export const easeOut = t => 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 3);
+
+// Browser behaviour of the deck: poses, counter, scale cursor, finger, wheel, buttons, keys, focus.
+// Why the deck moves itself (2026-12-13): before, the browser scrolled the rail on its own thread and the script pulled the stack back one
+// frame later, so on a phone the stack jumped back and forth with every swipe. Now the rail does not scroll natively in deck mode
+// (overflow hidden, touch-action pan-y in exercises.css): the finger, the trackpad, the buttons and the keys set scrollLeft from the script,
+// and the poses are drawn in the same frame, so the stack never trails the cards. Reduced motion keeps the plain native row with snapping.
 function mountRail(win, {track, bar, previous, next, counter, scale}) {
   const reduce = win.matchMedia?.('(prefers-reduced-motion: reduce)');
+  const still = () => Boolean(reduce?.matches);
   let frame = 0;
+  let glide = 0;
   let current = 0;
   const cards = () => [...track.children].filter(node => node.classList.contains('ex-card-item'));
   // Sub-pixel step (offsetLeft rounds, and the error grows card by card). The items themselves are never transformed, only their faces.
   const stepOf = list => list.length > 1
     ? list[1].getBoundingClientRect().left - list[0].getBoundingClientRect().left
     : Math.max(1, list[0]?.getBoundingClientRect().width || 1);
+  const maxLeft = () => Math.max(0, track.scrollWidth - track.clientWidth);
   const update = () => {
     frame = 0;
     const list = cards();
     const total = list.length;
     const step = stepOf(list);
-    const still = Boolean(reduce?.matches);
+    const flat = still();
     list.forEach((item, i) => {
       const face = item.firstElementChild;
-      if (still) {
+      if (flat) {
         // No motion: a plain row of cards, nothing stacked or turned.
         face.style.transform = face.style.opacity = item.style.zIndex = '';
         item.removeAttribute('data-deck-under');
@@ -397,12 +418,36 @@ function mountRail(win, {track, bar, previous, next, counter, scale}) {
     for (const mark of scale.children) mark.classList.toggle('is-on', mark.dataset.i === String(current));
   };
   const schedule = () => { if (!frame) frame = win.requestAnimationFrame(update); };
+  // Move the rail and draw the stack in one go.
+  const place = left => {
+    track.scrollLeft = Math.max(0, Math.min(maxLeft(), left));
+    if (frame) { win.cancelAnimationFrame?.(frame); frame = 0; }
+    update();
+  };
+  const stop = () => { if (glide) { win.cancelAnimationFrame?.(glide); glide = 0; } };
+  const glideTo = left => {
+    stop();
+    const from = track.scrollLeft, to = Math.max(0, Math.min(maxLeft(), left));
+    if (still() || Math.abs(to - from) < 0.5) { place(to); return; }
+    const duration = Math.min(460, 240 + Math.abs(to - from) * 0.25);
+    const began = win.performance?.now?.() ?? Date.now();
+    const tick = now => {
+      const t = ((now ?? Date.now()) - began) / duration;
+      place(from + (to - from) * easeOut(t));
+      glide = t < 1 ? win.requestAnimationFrame(tick) : 0;
+    };
+    glide = win.requestAnimationFrame(tick);
+  };
+  const leftOf = index => {
+    const list = cards();
+    // The ends are exact (sub-pixel card positions must not leave the deck a pixel short of its start or end).
+    return index >= list.length - 1 ? maxLeft() : index * stepOf(list);
+  };
   const scrollToCard = (index, smooth = true) => {
     const list = cards();
     if (!list[index]) return;
-    // The ends are exact (sub-pixel card positions must not leave the deck a pixel short of its start or end).
-    const left = index === list.length - 1 ? track.scrollWidth : index * stepOf(list);
-    track.scrollTo({left: Math.max(0, left), behavior: smooth && !reduce?.matches ? 'smooth' : 'auto'});
+    if (still()) { track.scrollTo({left: Math.max(0, leftOf(index)), behavior: 'auto'}); return; }
+    if (smooth) glideTo(leftOf(index)); else { stop(); place(leftOf(index)); }
   };
   previous.addEventListener('click', () => { if (previous.getAttribute('aria-disabled') !== 'true') scrollToCard(current - 1); });
   next.addEventListener('click', () => { if (next.getAttribute('aria-disabled') !== 'true') scrollToCard(current + 1); });
@@ -412,6 +457,57 @@ function mountRail(win, {track, bar, previous, next, counter, scale}) {
     const keys = {ArrowLeft: current - 1, ArrowRight: current + 1, Home: 0, End: cards().length - 1};
     if (event.key in keys) { event.preventDefault(); scrollToCard(Math.max(0, Math.min(cards().length - 1, keys[event.key]))); }
   });
+  // Finger and pen. The page still scrolls up and down natively (touch-action: pan-y); a sideways pull moves the deck.
+  let drag = null;
+  let dragged = false;
+  track.addEventListener('pointerdown', event => {
+    // Any new press, the mouse's too, starts fresh: the click after a swipe is swallowed, never the next tap or click.
+    dragged = false;
+    if (still() || event.pointerType === 'mouse' || !event.isPrimary) return;
+    stop();
+    drag = {id: event.pointerId, x: event.clientX, y: event.clientY, left: track.scrollLeft, start: current, moving: false, last: [[event.timeStamp, event.clientX]]};
+  });
+  track.addEventListener('pointermove', event => {
+    if (!drag || event.pointerId !== drag.id) return;
+    const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
+    if (!drag.moving) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { drag = null; return; }
+      if (Math.abs(dx) < 8) return;
+      drag.moving = dragged = true;
+      try { track.setPointerCapture(event.pointerId); } catch { /* synthetic or finished pointer */ }
+    }
+    drag.last.push([event.timeStamp, event.clientX]);
+    if (drag.last.length > 6) drag.last.shift();
+    place(drag.left - dx);
+  });
+  const release = event => {
+    if (!drag || event.pointerId !== drag.id) return;
+    const {moving, last, x, start} = drag;
+    drag = null;
+    if (!moving) return;
+    // A phone sends no click after a pan, so the guard stands only for the click that would end this pull.
+    win.setTimeout?.(() => { dragged = false; }, 400);
+    const [[t0, x0]] = last, [t1, x1] = last[last.length - 1];
+    const velocity = event.type === 'pointercancel' || t1 - t0 < 1 ? 0 : (x1 - x0) / (t1 - t0);
+    const target = swipeTarget({start, dx: event.clientX - x, velocity, step: stepOf(cards()), total: cards().length});
+    glideTo(leftOf(target));
+  };
+  track.addEventListener('pointerup', release);
+  track.addEventListener('pointercancel', release);
+  // A pull is not a tap: the link under the finger does not open after a swipe.
+  track.addEventListener('click', event => { if (dragged) { event.preventDefault(); event.stopPropagation(); dragged = false; } }, true);
+  // Trackpad and Shift + wheel: sideways scrolling moves the deck directly, then it settles on the nearest card.
+  let settle = 0;
+  track.addEventListener('wheel', event => {
+    if (still()) return;
+    const dx = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.shiftKey ? event.deltaY : 0;
+    if (!dx) return;
+    event.preventDefault();
+    stop();
+    place(track.scrollLeft + dx * (event.deltaMode === 1 ? 16 : 1));
+    win.clearTimeout?.(settle);
+    settle = win.setTimeout?.(() => scrollToCard(deckIndex(track.scrollLeft, stepOf(cards()), cards().length)), 140);
+  }, {passive: false});
   // Tab to a card under the stack brings it on top.
   track.addEventListener('focusin', event => {
     const index = cards().indexOf(event.target.closest?.('.ex-card-item'));
@@ -421,7 +517,7 @@ function mountRail(win, {track, bar, previous, next, counter, scale}) {
   reduce?.addEventListener?.('change', schedule);
   return {
     // New results start at the top of the deck.
-    reset() { track.scrollLeft = 0; current = 0; schedule(); },
+    reset() { stop(); track.scrollLeft = 0; current = 0; schedule(); },
     update: schedule
   };
 }

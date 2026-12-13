@@ -318,6 +318,16 @@ assert.equal(lib.deckIndex(1e6, 286, 12), 11, 'never past the end');
 assert.equal(lib.deckIndex(-20, 286, 12), 0, 'never before the start (overscroll)');
 assert.equal(lib.deckIndex(500, 0, 12), 11, 'a zero step does not divide by zero');
 assert.equal(lib.deckIndex(0, 286, 0), -1, 'no cards, no top card');
+// Куди лягає свайп (2026-12-13): одна картка за свайп; швидкий рух або понад 15% картки веде на сусідню, менше повертає назад; краї не переходить.
+assert.equal(lib.swipeTarget({start: 3, dx: -50, velocity: 0, step: 286, total: 12}), 4, 'a pull past 15% goes to the next card');
+assert.equal(lib.swipeTarget({start: 3, dx: -30, velocity: 0, step: 286, total: 12}), 3, 'a small pull goes back');
+assert.equal(lib.swipeTarget({start: 3, dx: 60, velocity: 0, step: 286, total: 12}), 2, 'a pull to the right goes to the previous card');
+assert.equal(lib.swipeTarget({start: 3, dx: -20, velocity: -0.8, step: 286, total: 12}), 4, 'a quick flick goes on even if short');
+assert.equal(lib.swipeTarget({start: 3, dx: -600, velocity: -2, step: 286, total: 12}), 4, 'never more than one card per swipe');
+assert.equal(lib.swipeTarget({start: 11, dx: -200, velocity: -1, step: 286, total: 12}), 11, 'not past the end');
+assert.equal(lib.swipeTarget({start: 0, dx: 200, velocity: 1, step: 286, total: 12}), 0, 'not before the start');
+assert.equal(lib.swipeTarget({start: 0, dx: -50, step: 286, total: 0}), -1, 'no cards, no target');
+assert(lib.easeOut(0) === 0 && lib.easeOut(1) === 1 && lib.easeOut(0.5) > 0.5 && lib.easeOut(2) === 1, 'the glide eases out and stops at its end');
 assert.equal(lib.railCountText({first: 0, last: 0}, 12), '1 / 12');
 assert.equal(lib.railCountText({first: 3, last: 5}, 12), '4–6 / 12');
 assert.equal(lib.railCountText({first: -1, last: -1}, 0), '');
@@ -325,11 +335,14 @@ assert.equal(lib.railCountText({first: -1, last: -1}, 0), '');
 // 2026-12-09 (колода): одна ширина картки від ширини колоди (cqw, бо відсоток рахувався б від поля з відступами), картка прилипає до центру.
 const exCss = fs.readFileSync('dist/exercises.css', 'utf8');
 assert.match(exCss, /\.ex-carousel\{[^}]*container-type:inline-size/);
-assert.match(exCss, /\.ex-grid\[data-ex-rail\]\{--ex-slide:min\(360px,80cqw\);[^}]*overflow-x:auto[^}]*padding:20px calc\(\(100cqw - var\(--ex-slide\)\) \/ 2\) 26px;scroll-snap-type:x mandatory/);
-assert.match(exCss, /\.ex-card-item\{[^}]*scroll-snap-align:center;scroll-snap-stop:always/, 'one card per swipe, snapped to the centre');
+// 2026-12-13 (власник: на телефоні колода трусилась аж до нудоти): у режимі колоди стрічка сама не гортається (overflow hidden), сторінка
+// гортається вгору-вниз (touch-action:pan-y), а скрипт рухає стрічку й стос в одному кадрі. Прилипання лишилось лише для зменшеного руху.
+assert.match(exCss, /\.ex-grid\[data-ex-rail\]\{--ex-slide:min\(360px,80cqw\);[^}]*overflow-x:hidden[^}]*padding:20px calc\(\(100cqw - var\(--ex-slide\)\) \/ 2\) 26px;touch-action:pan-y;scroll-behavior:auto/);
+assert(!/\.ex-grid\[data-ex-rail\]\{--ex-slide[^}]*scroll-snap-type/.test(exCss), 'the deck does not snap natively (the browser would move it a frame ahead of the stack)');
+assert.match(exCss, /\.ex-card-item\{[^}]*scroll-snap-align:center;scroll-snap-stop:always/, 'reduced motion: one card per swipe, snapped to the centre');
 assert.match(exCss, /\.ex-card-item\[data-deck-under\]\{pointer-events:none\}/, 'the tap belongs to the card on top');
 assert.match(exCss, /\.ex-rail-btn\{[^}]*width:48px;height:48px/);
-assert.match(exCss, /@media \(prefers-reduced-motion:reduce\)\{\.ex-grid\[data-ex-rail\]\{gap:12px;scroll-behavior:auto\}/, 'no motion: a flat row with a gap');
+assert.match(exCss, /@media \(prefers-reduced-motion:reduce\)\{\.ex-grid\[data-ex-rail\]\{gap:12px;scroll-behavior:auto;overflow-x:auto;touch-action:auto;scroll-snap-type:x mandatory\}/, 'no motion: a flat native row with a gap that snaps');
 assert.match(exCss, /@media print\{[^]*?\.ex-grid\[data-ex-rail\]\{display:grid;[^}]*overflow:visible[^}]*\}[^]*?\.ex-card\{transform:none!important;opacity:1!important[^]*?\.ex-card-frame\{display:none\}[^]*?\.ex-rail-bar,\.ex-filters\{display:none!important\}/);
 // Кадр згасає донизу, а текст картки починається там, де кадр уже майже згас (контраст на кожній картці міряє Browser QA).
 assert.match(exCss, /\.ex-card-frame\{[^}]*aspect-ratio:1\/1;object-fit:cover[^}]*mask-image:linear-gradient\(to bottom,#000 55%,transparent 92%\)/);
@@ -348,15 +361,21 @@ assert.match(exCss, /\.ex-card-title a::after\{content:"";position:absolute;inse
 assert.match(exCss, /\.ex-rail-btn\[aria-disabled=true\]/, 'the ends of the rail use aria-disabled, so focus stays on the button');
 assert(!/\.ex-open\b/.test(exCss) && !/\.ex-toolbar\b/.test(exCss), 'no leftovers of the removed link and toolbar');
 const exJs = fs.readFileSync('dist/exercises.js', 'utf8');
-assert.match(exJs, /smooth && !reduce\?\.matches \? 'smooth' : 'auto'/, 'reduced motion: the deck jumps instead of gliding');
-assert.match(exJs, /if \(still\) \{[^]*?face\.style\.transform = face\.style\.opacity = item\.style\.zIndex = ''/, 'reduced motion: no stack, no turn');
+assert.match(exJs, /if \(still\(\)\) \{ track\.scrollTo\(\{left: Math\.max\(0, leftOf\(index\)\), behavior: 'auto'\}\)/, 'reduced motion: the deck jumps instead of gliding');
+assert(!/behavior: 'smooth'/.test(exJs), 'no native smooth scrolling: the browser would move the rail ahead of the stack');
+assert.match(exJs, /const place = left => \{\n    track\.scrollLeft = [^\n]*\n[^\n]*\n    update\(\);/, 'the rail and the stack move in the same frame');
+assert.match(exJs, /addEventListener\('pointermove'/, 'a sideways pull moves the deck');
+assert.match(exJs, /addEventListener\('wheel'[^]*?\{passive: false\}\)/, 'the trackpad moves the deck from the script');
+assert.match(exJs, /addEventListener\('pointerdown', event => \{\n[^\n]*\n    dragged = false;\n    if \(still\(\)/, 'a new press (the mouse too) clears the swipe guard, so the click after a swipe never swallows the next one');
+assert.match(exJs, /if \(dragged\) \{ event\.preventDefault\(\); event\.stopPropagation\(\)/, 'a swipe does not open the card under the finger');
+assert.match(exJs, /if \(flat\) \{[^]*?face\.style\.transform = face\.style\.opacity = item\.style\.zIndex = ''/, 'reduced motion: no stack, no turn');
 assert.match(exJs, /addEventListener\('focusin'/, 'Tab to a card under the stack brings it on top');
 assert.match(exJs, /ArrowLeft[^\n]*ArrowRight[^\n]*Home[^\n]*End/, 'arrow keys, Home and End on the focused rail');
 
 // --- Page and Atlas wiring ------------------------------------------------------
 const html = fs.readFileSync('dist/exercises.html', 'utf8');
 assert(html.includes('<html lang="uk">') && html.includes('<title>') && html.includes('id="exercise-app"'));
-assert(html.includes('src="./exercises.js?v=12"') && html.includes('href="./exercises.css?v=12"')); // v7: pine recolour of the stylesheet; v9: colours moved to palette tokens (2026-10-31); v11: carousel (2026-12-05); v12: deck with video frames (2026-12-09)
+assert(html.includes('src="./exercises.js?v=13"') && html.includes('href="./exercises.css?v=13"')); // v7: pine recolour of the stylesheet; v9: colours moved to palette tokens (2026-10-31); v11: carousel (2026-12-05); v12: deck with video frames (2026-12-09); v13: calm deck moved by the script (2026-12-13)
 assert(!/<iframe/i.test(html) && !/youtube/i.test(html.replace(/<noscript>[\s\S]*?<\/noscript>/g, '')), 'No YouTube resource in the static page');
 for (const file of ['dist/exercises.css', 'dist/exercises.js', 'dist/exercises-data.js']) assert(fs.existsSync(file));
 const atlasJs = fs.readFileSync('dist/atlas.js', 'utf8');

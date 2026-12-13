@@ -88,6 +88,10 @@
 .nd-card:hover .nd-art img{transform:scale(1.46)}
 .nd-card[open] .nd-art{min-height:300px}
 .nd-card[open] .nd-art img{transform:scale(1.42)}
+/* Фото страв (рішення власника 2026-12-13): одна світла фотографія на плитку для обох палітр, без збільшення, яке потребували SVG-малюнки. */
+.nd-art img.nd-photo{transform:none;object-position:50% 50%}
+.nd-card:hover .nd-art img.nd-photo{transform:scale(1.04)}
+.nd-card[open] .nd-art img.nd-photo{transform:none}
 .nd-card[open] .nd-card-copy{padding-top:32px}
 .nd-card-number{border-radius:3px;backdrop-filter:blur(8px)}
 .nd-card:not([open])>summary{display:flex;flex-direction:column;height:100%}

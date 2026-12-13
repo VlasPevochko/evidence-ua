@@ -861,18 +861,29 @@ async function artPairsFlow(browser, origin, viewport) {
       if (route === '/atlas.html') {
         const figure = page.locator('.atlas-body-art > img');
         check(where, await figure.count() === 1 && await figure.evaluate(img => img.naturalWidth === 1536), `${tag}: the figure loads in either palette`);
+      } else if (route === '/nutrition.html') {
+        // 2026-12-13 (рішення власника): плитки дієт показують одне фото страви на світлому дереві для обох палітр, пари data-art тут немає.
+        // Міряємо: вісім фото показано й завантажено (960 px), SVG-плитки не вантажаться, фото світле в будь-якій палітрі (середня яскравість).
+        const photos = await page.evaluate(async () => {
+          const list = [...document.querySelectorAll('.nd-art img.nd-photo')];
+          for (const img of list) { img.scrollIntoView({block: 'center', inline: 'center'}); await Promise.race([img.decode().catch(() => {}), new Promise(r => setTimeout(r, 3000))]); }
+          return list.map(img => {
+            const box = img.getBoundingClientRect();
+            let corner = null;
+            try { const c = document.createElement('canvas'); c.width = c.height = 40; const x = c.getContext('2d', {willReadFrequently: true}); x.drawImage(img, 0, 0, 40, 40); const d = x.getImageData(0, 0, 40, 40).data; let sum = 0; for (let k = 0; k < d.length; k += 4) sum += 0.2126 * d[k] + 0.7152 * d[k + 1] + 0.0722 * d[k + 2]; corner = Math.round(sum / 1600); } catch { corner = null; }
+            return {shown: box.width > 0 && getComputedStyle(img).display !== 'none', loaded: img.complete && img.naturalWidth === 960, corner, art: img.dataset.art || null, alt: img.alt};
+          });
+        });
+        check(where, photos.length === 8 && photos.every(i => i.shown && i.loaded && i.art === null && i.alt === ''), `${tag}: eight diet photos are shown and loaded, one per tile (${photos.length})`);
+        check(where, !seen.requested.some(u => /\/diet-art(?:-cosmic)?\.svg/.test(u)), `${tag}: the old SVG tiles are not downloaded`);
+        const light = photos.map(i => i.corner).filter(l => l !== null);
+        check(where, light.length === 8 && light.every(l => l >= 90), `${tag}: the photos stay light (mean brightness ≥ 90 of 255, measured offline 118–153) in either palette (${light.join(', ')})`);
       } else {
         check(where, images.length > 0 && images.length % 2 === 0 && images.filter(i => i.art === 'green').length === images.filter(i => i.art === 'cosmic').length, `${tag}: every picture comes as a green/cosmic pair (${images.length})`);
         check(where, images.filter(i => i.art === mine).every(i => i.shown && i.loaded) && images.some(i => i.art === mine && i.shown), `${tag}: the ${mine} pictures are shown and loaded`);
         check(where, images.filter(i => i.art === other).every(i => !i.shown), `${tag}: no ${other} picture is shown`);
       }
       check(where, palette === 'cosmic' ? !seen.requested.some(u => ORIGINAL.test(u)) : !seen.requested.some(u => /-cosmic\.(?:svg|webp)/.test(u)), `${tag}: the hidden copies are not downloaded (${seen.requested.filter(u => ORIGINAL.test(u) || /-cosmic\./.test(u)).join(' ')})`);
-      if (route === '/nutrition.html') {
-        const tiles = images.filter(i => i.art === mine);
-        check(where, tiles.length === 8 && tiles.every(i => i.corner), `${tag}: eight diet tiles can be measured`);
-        const hues = tiles.filter(i => i.corner).map(i => Math.round(hueOf(i.corner)));
-        check(where, palette === 'cosmic' ? hues.every(h => h >= 235 && h <= 295) : hues.every(h => h < 235), `${tag}: the diet tile backgrounds are ${palette === 'cosmic' ? 'violet' : 'the old green/olive/blue-grey'} (${hues.join(', ')}°)`);
-      }
       if (route === '/atlas.html') {
         await page.locator('[data-zone="knee"]').first().click();
         await page.waitForTimeout(400);

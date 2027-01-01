@@ -40,7 +40,8 @@ export function mountAppearance(doc=document){
   const button=doc.createElement('button');button.type='button';button.className='eua-appearance-toggle';
   // Оформлення належить сторінкам сайту; головна має власний космічний вигляд, тож перемикач оформлення там не показуємо (і в назві кнопки його немає).
   const isHome=doc.body?.dataset.platformArea==='home';
-  button.setAttribute('aria-haspopup','true');button.setAttribute('aria-expanded','false');button.setAttribute('aria-label',isHome?'Вигляд сайту: тема й розмір тексту':'Вигляд сайту: тема, оформлення і розмір тексту');
+  button.setAttribute('aria-haspopup','true');button.setAttribute('aria-expanded','false');// 2027-01-01 (аудит головної): назва починається з видимого «Аа» (WCAG 2.5.3, «назва містить видимий текст»), далі — що відкриває кнопка.
+  button.setAttribute('aria-label',isHome?'Аа — вигляд сайту: тема й розмір тексту':'Аа — вигляд сайту: тема, оформлення і розмір тексту');
   button.innerHTML='<span aria-hidden="true">Аа</span>';
   const panel=doc.createElement('div');panel.className='eua-appearance-panel';panel.hidden=true;panel.setAttribute('role','group');panel.setAttribute('aria-label','Вигляд сайту');
   function save(){try{view.localStorage.setItem(APPEARANCE_KEY,JSON.stringify(settings));}catch{}applyAppearance(doc,settings);}

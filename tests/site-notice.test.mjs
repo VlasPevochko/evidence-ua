@@ -18,7 +18,10 @@ assert(read('dist/index.html').split(SITE_NOTICE_TEXT).length-1>=2,'the same sen
 assert.deepEqual(SITE_NOTICE_LINK,{text:'Про проєкт',href:'./about.html'});
 assert(fs.existsSync('dist/about.html'),'the link leads to an existing page');
 const html=siteNoticeHTML();
-assert(html==='<div class="eua-site-notice" role="note"><p>'+SITE_NOTICE_TEXT+'</p><a href="./about.html">Про проєкт</a></div>');
+// 2027-01-01 (аудит головної): <aside aria-label="Застереження"> замість <div role="note">, щоб застереження стояло в орієнтирі сторінки.
+assert(html==='<aside class="eua-site-notice" aria-label="Застереження"><p>'+SITE_NOTICE_TEXT+'</p><a href="./about.html">Про проєкт</a></aside>');
+// Повторна вставка прибирає і нову, і стару (div) розмітку, тож на сторінці лишається одне застереження.
+assert.equal((withSiteNotice('<html><head></head><body><div class="eua-site-notice" role="note"><p>x</p><a href="#">y</a></div></body></html>').match(/eua-site-notice/g)||[]).length,1,'an old div notice is replaced, not doubled');
 assert(!/<header|<footer|<script|onclick/i.test(html),'no header (the shared navigation is inserted after every header), no footer landmark twice, no script');
 
 // 2. Кожна сторінка має рівно одне застереження, останнім видимим елементом, і підключені стилі.

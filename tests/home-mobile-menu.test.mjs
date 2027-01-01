@@ -11,7 +11,8 @@ for (const destination of ['./directions.html', './nutrition.html', './creatine.
   assert.ok(nativeMenu.includes(`href="${destination}"`), `Native navigation must retain ${destination}`);
 }
 // Owner decision 2026-10-27: the spectrum hero has a catalog fallback; shared header/menu behavior is tested separately.
-assert.ok(markup.includes('id="spectrum-directions-trigger"')&&markup.includes('id="spectrum-search"'));
+// 2027-01-01 (аудит головної, «Всі пункти»): «Усі напрями» прибрано з героя (дубль); вікно напрямів лишилось, його відкриває «Напрями» в шапці.
+assert.ok(!markup.includes('id="spectrum-directions-trigger"')&&markup.includes('id="spectrum-directions"')&&markup.includes('id="spectrum-search"'));
 assert.equal((nativeMenu.match(/href="\.\/directions\.html"/g)||[]).length,1);
 class Element extends EventTarget {
   hidden = false;

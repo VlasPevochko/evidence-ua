@@ -22,7 +22,8 @@ const grid=block.slice(block.indexOf('<div class="home-fresh-grid">'),block.inde
 assert((block.match(/<a class="home-fresh-card /g)||[]).length===2&&(grid.match(/<a class="cl-open"/g)||[]).length===1&&(grid.match(/<a /g)||[]).length===2+1+(grid.match(/<li><a /g)||[]).length,'three cards, one control per destination'); // 2026-11-02 (T4): ті самі три картки, а в сітці рівно три посилання (карток-посилань усередині карток немає); посилання списку «Останні розбори» стоять поза сіткою
 // Розміщення: у #categories, перед бібліотекою доказів; одна згадка стилю в головній.
 assert(html.indexOf('<section class="home-fresh"')<html.indexOf('<section class="home-library-section"')&&html.indexOf('<section class="home-fresh"')>html.indexOf('id="start-here"'),'the block sits between the directions and the library');
-assert(html.includes('./home-fresh.css?v=4'),'the stylesheet is linked with a version');
+// 2027-01-01: v=5 — зона дотику термінів щонайменше 44 × 44 (аудит головної).
+assert(html.includes('./home-fresh.css?v=5'),'the stylesheet is linked with a version');
 // Стилі: усе не менше 12 px, зона дотику термінів 44 px, рух вимикається, без сторонніх запитів.
 assert(!/font-size:(9|10|11)px/.test(css),'no text under 12px in the new stylesheet');
 assert(/\.start-eyebrow[^{]*\{font-size:12px!important\}/.test(css),'the 10–11 px eyebrows are raised to 12px');

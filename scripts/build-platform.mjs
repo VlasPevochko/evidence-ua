@@ -770,3 +770,14 @@ for (const name of fs.readdirSync('dist').filter(n=>n.endsWith('.html')||['platf
  if(CHANGES_DATA_URL!==`./changes-data.js?v=${pageVersion}`)throw Error(`DATA_URL in src/platform/home-changes-timeline.mjs (${CHANGES_DATA_URL}) must use the journal page version v=${pageVersion}`);
  fs.writeFileSync('dist/home-changes-timeline.js',fs.readFileSync('src/platform/home-changes-timeline.mjs','utf8'));
 }
+
+// Аудит головної (рішення власника 2027-01-01, «Всі пункти»; docs/HOME_AUDIT_2027-01.md): назва кнопки «Аа» починається з видимого «Аа»
+// (WCAG 2.5.3: голосове керування «натисни Аа» мусить її знайти). Модуль спільний для всіх сторінок, тож версія піднімається скрізь.
+{
+ const updates={'appearance.js?v=4':'appearance.js?v=5'};
+ for(const name of fs.readdirSync('dist').filter(n=>/\.(html|js)$/.test(n))){
+  const file='dist/'+name,old=fs.readFileSync(file,'utf8');let next=old;
+  for(const [from,to]of Object.entries(updates))next=bumpVersion(next,from,to);
+  if(next!==old)fs.writeFileSync(file,next);
+ }
+}

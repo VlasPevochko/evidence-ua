@@ -1,6 +1,6 @@
 // Browser QA for the static site. Run from the repository root:
 //   npm ci --prefix scripts/browser-qa --ignore-scripts && node scripts/browser-qa/run.mjs
-// Optional focused iteration: QA_HOME_ONLY=1 node scripts/browser-qa/run.mjs (home), QA_LENS_ONLY=1 (the home lens only), QA_ATLAS_ONLY=1 (every Atlas flow), QA_SECTIONS_ONLY=1 (search by page sections), QA_ABOUT_ONLY=1 (the About page and its cosmos animation), QA_EXERCISES_ONLY=1 (the exercise library and its carousel)
+// Optional focused iteration: QA_HOME_ONLY=1 node scripts/browser-qa/run.mjs (home), QA_LENS_ONLY=1 (the home lens only), QA_ATLAS_ONLY=1 (every Atlas flow), QA_SECTIONS_ONLY=1 (search by page sections), QA_ABOUT_ONLY=1 (the About page and its cosmos animation), QA_EXERCISES_ONLY=1 (the exercise library and its carousel), QA_HOME_AUDIT_ONLY=1 (home light theme and the home quality card)
 // The default run and CI still execute every page and regression flow.
 // Uses the Chrome already installed on the machine (BROWSER_EXECUTABLE overrides the path).
 // Everything is served from a throw-away local server and third-party requests are blocked, so
@@ -159,7 +159,7 @@ async function checkNotice(page, where, {contrast = true} = {}) {
     const r = n.getBoundingClientRect(), pr = p.getBoundingClientRect(), ar = a.getBoundingClientRect(), style = getComputedStyle(n);
     const hit = box => { const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2); return !!top && n.contains(top); };
     return {
-      text: p.textContent.trim(), linkText: a.textContent.trim(), href: a.getAttribute('href'), role: n.getAttribute('role'),
+      text: p.textContent.trim(), linkText: a.textContent.trim(), href: a.getAttribute('href'), tag: n.tagName, label: n.getAttribute('aria-label'),
       visible: r.width > 0 && r.height > 0 && style.visibility !== 'hidden' && style.display !== 'none',
       linkHeight: ar.height, linkHit: hit(ar), textHit: hit(pr), fits: r.left >= -1 && r.right <= innerWidth + 1,
       fromBottom: document.documentElement.scrollHeight - (r.bottom + scrollY), fontSize: parseFloat(getComputedStyle(p).fontSize)
@@ -168,7 +168,8 @@ async function checkNotice(page, where, {contrast = true} = {}) {
   check(where, facts.visible, 'the notice is visible');
   check(where, facts.text === NOTICE_TEXT, `the notice says exactly the approved sentence; found «${facts.text}»`);
   check(where, facts.linkText === 'Про проєкт' && facts.href === './about.html', `the notice links to the About page; found «${facts.linkText}» ${facts.href}`);
-  check(where, facts.role === 'note', 'the notice has role="note"');
+  // 2027-01-01 (аудит головної): <aside aria-label="Застереження"> — орієнтир сторінки (раніше role="note", що орієнтиром не є).
+  check(where, facts.tag === 'ASIDE' && facts.label === 'Застереження', `the notice is a labelled landmark (<aside aria-label="Застереження">); found ${facts.tag} «${facts.label}»`);
   check(where, facts.linkHeight >= 44, `the notice link is a 44px target (${facts.linkHeight})`);
   check(where, facts.linkHit && facts.textHit, 'nothing covers the notice');
   check(where, facts.fits, 'the notice stays inside the viewport width');
@@ -2765,7 +2766,7 @@ async function homeLensViewportFlow(browser, origin, viewport) {
   try {
     await page.locator('[data-home-lens][data-lens-ready]').waitFor({state:'attached'});
     if (viewport.largeText) {
-      const appearance = page.getByRole('button',{name:'Вигляд сайту: тема й розмір тексту',exact:true});
+      const appearance = page.getByRole('button',{name:'Аа — вигляд сайту: тема й розмір тексту',exact:true});
       await appearance.click();
       // Appearance exposes button[role=radio], rather than native inputs.
       await page.getByRole('radio',{name:'Великий',exact:true}).click();
@@ -2886,10 +2887,11 @@ async function homeSpectrumFlow(browser, origin, viewport) {
     if (viewport.width >= 1400) check(where, await page.locator('.spectrum-route-bar').evaluate(node => node.getBoundingClientRect().bottom <= innerHeight), 'the desktop route must remain visible within the first screen');
     check(where, (await page.locator('#top h1').innerText()).trim() === 'Почни з питання.', 'the real HTML heading must state the chosen entry');
     check(where, await page.locator('#spectrum-search').getAttribute('role') === 'search' && await page.locator('label[for="spectrum-query"]').count() === 1, 'the question search has a semantic form and accessible input label');
-    const controls = await page.locator('#spectrum-query, #spectrum-search button[type="submit"], [data-spectrum-question], [data-spectrum-route], #spectrum-directions-trigger').evaluateAll(nodes => nodes.map(node => {
+    const controls = await page.locator('#spectrum-query, #spectrum-search button[type="submit"], [data-spectrum-question], [data-spectrum-route]').evaluateAll(nodes => nodes.map(node => {
       const box = node.getBoundingClientRect(); return {width: box.width, height: box.height, left: box.left, right: box.right};
     }));
-    check(where, controls.length === 7 && controls.every(box => box.width >= 44 && box.height >= 44 && box.left >= 0 && box.right <= viewport.width + 1), 'all hero controls must be usable tap targets within the viewport');
+    // 2027-01-01 (аудит головної): без «Усі напрями» в героя 6 керувань: пошук, «Знайти», три питання, маршрут.
+    check(where, controls.length === 6 && controls.every(box => box.width >= 44 && box.height >= 44 && box.left >= 0 && box.right <= viewport.width + 1), 'all hero controls must be usable tap targets within the viewport');
     const questionBoxes = await page.locator('[data-spectrum-question]').evaluateAll(nodes => nodes.map(node => {
       const box = node.getBoundingClientRect();return {x: box.x, y: box.y, right: box.right, bottom: box.bottom};
     }));
@@ -2938,21 +2940,22 @@ async function homeSpectrumFlow(browser, origin, viewport) {
     await page.locator('.eua-header-home-spectrum').waitFor();
     const directions = page.locator('dialog#spectrum-directions');
     const openDirections = async source => {
-      const opener = source === 'hero' ? page.locator('#spectrum-directions-trigger') : page.locator('.eua-site-header nav a[href="./directions.html"]');
+      const opener = page.locator('.eua-site-header nav a[href="./directions.html"]');
       if (!(await opener.isVisible())) await page.locator('.eua-header-toggle').click();
       await opener.click();
       await directions.waitFor({state: 'visible'});
       check(where, await directions.count() === 1, 'repeated entry points must reuse one native directions dialog');
       return source === 'header' && viewport.width <= 1100 ? page.locator('.eua-header-toggle') : opener;
     };
-    for (const source of ['hero', 'header']) for (let repeat = 0; repeat < 2; repeat++) {
+    // 2027-01-01 (аудит головної): вікно напрямів відкриває лише «Напрями» в шапці; кнопку «Усі напрями» в героя прибрано як дубль.
+    for (const source of ['header']) for (let repeat = 0; repeat < 2; repeat++) {
       const focusTarget = await openDirections(source);
       const actual = await directions.locator('.spectrum-directions-list a').evaluateAll(nodes => nodes.map(node => ({id: node.dataset.spectrumArea, href: node.getAttribute('href'), title: node.querySelector('.spectrum-directions-name')?.textContent.trim(), state: node.querySelector('.spectrum-directions-state')?.textContent.trim()})));
       const expected = areas.filter(area => area.available).map(({id, href, title, state}) => ({id, href, title, state}));
       check(where, JSON.stringify(actual) === JSON.stringify(expected), `${source} directions must show all six real catalog destinations and their current statuses`);
       const box = await directions.boundingBox();
       check(where, box && box.x >= 0 && box.x + box.width <= viewport.width + 1 && box.y >= 0 && box.y + box.height <= viewport.height + 1, 'the native directions drawer must fit the viewport');
-      if (source === 'hero' && repeat === 0) {
+      if (source === 'header' && repeat === 0) {
         await artifact(page, viewport, 'home-directions-open', directions);
         // A click targeted at dialog padding is inside its rectangle, not a
         // backdrop dismissal; this previously closed the home drawer.
@@ -2971,7 +2974,7 @@ async function homeSpectrumFlow(browser, origin, viewport) {
     // The phone drawer fills the viewport. Exercise an actual outside click
     // only where the desktop drawer leaves a visible native backdrop.
     if (viewport.width > 700) {
-      const focusTarget = await openDirections('hero');
+      const focusTarget = await openDirections('header');
       const box = await directions.boundingBox();
       check(where, box.x > 1, 'the desktop directions drawer must leave a backdrop');
       await page.mouse.click(box.x / 2, 100);
@@ -2979,7 +2982,7 @@ async function homeSpectrumFlow(browser, origin, viewport) {
       await page.waitForFunction(node => node === document.activeElement, await focusTarget.elementHandle());
       check(where, await focusTarget.evaluate(node => node === document.activeElement), 'backdrop dismissal must return focus to the directions opener');
     }
-    await openDirections('hero');
+    await openDirections('header');
     await directions.locator('.spectrum-directions-list a[href="./nutrition.html"]').click();
     await page.waitForURL('**/nutrition.html');
     check(where, await page.locator('.nutrition-branch').count() === 2, 'choosing a direction must open its actual Nutrition entry');
@@ -4629,6 +4632,121 @@ const pixelStats = (page, base64, {inset = 0, size = 0} = {}) => page.evaluate(a
   for (let i = 0; i < d.length; i += 4) { r += d[i]; b += d[i + 2]; sum += (d[i] + d[i + 1] + d[i + 2]) / 765; }
   return {r: r / n, b: b / n, bright: sum / n};
 }, [base64, inset, size]);
+// Головна у світлій темі (аудит головної 2027-01-01, рішення власника «Всі пункти»). Загальне правило appearance.css повертало природні
+// кольори стрічці героя (бо вона містить <canvas>), і темна смуга з різкими краями лягала на пошук і перше питання: підказка, «Знайти»
+// й «01 Як працюють м’язи?» були темним на темному. Потік міряє контраст цих написів і те, що смуги під пошуком немає.
+async function homeLightFlow(browser, origin, viewport) {
+  const where = `home light theme @${viewport.name}`;
+  const phone = viewport.width <= 600;
+  const {context, page, seen} = await open(browser, origin, viewport, '/index.html', {contextOptions: phone ? {hasTouch: true, isMobile: true} : {}, initScript: () => {
+    localStorage.setItem('eua-appearance-v1', JSON.stringify({theme: 'light', text: 'md', palette: 'cosmic'}));
+  }});
+  check(where, await page.evaluate(() => document.documentElement.dataset.theme) === 'light', 'the light theme is on');
+  await page.waitForTimeout(600);
+  const targets = [['the first question', page.locator('.spectrum-question--muscle h2'), 4.5], ['its link', page.locator('.spectrum-question--muscle .spectrum-question-open'), 4.5], ['«Знайти»', page.locator('.spectrum-search-submit'), 4.5], ['the title', page.locator('#spectrum-title, .spectrum-home h1').first(), 4.5]];
+  for (const [name, locator, minimum] of targets) {
+    const {ratio} = await paintedContrast(page, locator);
+    check(where, ratio >= minimum, `${name} is readable in the light theme (contrast ${ratio.toFixed(2)}:1, needs ${minimum}:1)`);
+  }
+  // Смуга: середня яскравість поля пошуку й ділянки першого питання. До виправлення поле пошуку мало 0,5 (верх світлий, низ — темна плита), після 0,91.
+  await page.evaluate(() => scrollTo(0, 0));
+  for (const [name, selector] of [['the search field', '.spectrum-search'], ['the first question', '.spectrum-question--muscle']]) {
+    const box = await page.locator(selector).boundingBox();
+    const clip = {x: Math.max(0, box.x), y: Math.max(0, box.y), width: Math.min(box.width, viewport.width - Math.max(0, box.x)), height: Math.min(box.height, viewport.height - Math.max(0, box.y))};
+    if (clip.height < 4) continue;
+    const stats = await pixelStats(page, (await page.screenshot({clip})).toString('base64'));
+    check(where, stats.bright > 0.6, `no dark band behind ${name} in the light theme (mean brightness ${stats.bright.toFixed(2)})`);
+  }
+  await artifact(page, viewport, 'home-light', page.locator('.spectrum-home'));
+  check(where, seen.pageErrors.length === 0 && seen.console.length === 0, `no errors: ${[...seen.pageErrors, ...seen.console].join(' | ')}`);
+  await context.close();
+}
+// Картка якості головної (аудит 2027-01-01, рішення власника «Всі пункти»; docs/HOME_AUDIT_2027-01.md). Тримає те, що аудит виміряв і виправив:
+// висота в межах, жодної бічної прокрутки, «Перейти до змісту» — перший Tab, кожне керування має справжню зону дотику 44 × 44 (міряємо
+// влучанням у точки ±21 px від центру, тож невидимі зони ::after рахуються, а декоративні ні), застереження в орієнтирі, без помилок.
+// Числа для порівняння з базовою лінією друкує scripts/browser-qa/home-quality.mjs.
+async function homeQualityFlow(browser, origin, viewport) {
+  const where = `home quality @${viewport.name}`;
+  const phone = viewport.width <= 600;
+  const {context, page, seen} = await open(browser, origin, viewport, '/index.html', {contextOptions: phone ? {hasTouch: true, isMobile: true} : {}});
+  // Межі = виміряне після аудиту плюс запас: телефон 4,6 екрана, комп'ютер 3,7 (картки твердження й Атласу входять).
+  const limit = viewport.width < 380 ? 5.2 : phone ? 4.9 : 4.0; // 360 px: 5,06 екрана після аудиту
+  const height = await page.evaluate(() => document.documentElement.scrollHeight / innerHeight);
+  check(where, height <= limit, `the home stays within ${limit} screens (${height.toFixed(2)})`);
+  check(where, await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'no horizontal scroll');
+  // Клавіатура: перший Tab — «Перейти до змісту», видимий у фокусі; Enter веде до заголовка.
+  await page.keyboard.press('Tab');
+  const skip = await page.evaluate(() => { const a = document.activeElement, r = a.getBoundingClientRect(); return {text: a.textContent.trim(), href: a.getAttribute('href'), visible: r.top >= 0 && r.height >= 44}; });
+  check(where, skip.text === 'Перейти до змісту' && skip.href === '#spectrum-title' && skip.visible, `the first Tab shows «Перейти до змісту» (${JSON.stringify(skip)})`);
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(300);
+  check(where, await page.evaluate(() => location.hash === '#spectrum-title' && document.getElementById('spectrum-title').getBoundingClientRect().top < innerHeight), 'Enter on the skip link reaches the heading');
+  // Назва «Аа» містить видимий текст; застереження — орієнтир.
+  const aa = await page.locator('.eua-appearance-toggle').first().getAttribute('aria-label');
+  check(where, (aa || '').startsWith('Аа '), `the «Аа» button name starts with its visible text («${aa}»)`);
+  check(where, await page.evaluate(() => { const n = document.querySelector('.eua-site-notice'); return n && n.tagName === 'ASIDE' && !!n.getAttribute('aria-label'); }), 'the disclaimer is a labelled landmark');
+  // Зони дотику: прокручуємо сторінку (рух добудовує картки), відкриваємо «Як читати докази» й міряємо кожне видиме керування.
+  const total = await page.evaluate(() => document.documentElement.scrollHeight);
+  for (let y = 0; y < total; y += 300) { await page.evaluate(v => scrollTo(0, v), y); await page.waitForTimeout(40); }
+  await page.evaluate(() => { const guide = document.querySelector('.evidence-guide'); guide?.closest('details')?.setAttribute('open', ''); guide?.querySelectorAll('details').forEach(d => d.open = true); });
+  await page.waitForTimeout(400);
+  const small = await page.evaluate(async () => {
+    const out = [];
+    const controls = [...document.querySelectorAll('a[href],button,summary,input,select')].filter(node => {
+      const r = node.getBoundingClientRect(), s = getComputedStyle(node);
+      if (!r.width || !r.height || s.visibility === 'hidden' || node.closest('[hidden],dialog:not([open]),[aria-hidden="true"]')) return false;
+      if (node.classList.contains('home-skip')) return false; // видиме лише у фокусі, перевірено вище
+      // Посилання в рядку тексту (у реченні) мають висоту рядка; WCAG 2.5.8 робить для них виняток.
+      // Терміни стоять у реченні (WCAG 2.5.8: виняток для цілей у тексті); їхню невидиму зону ::after міряємо окремо нижче.
+      if (node.classList.contains('eua-term')) return false;
+      // Кадри в ядрі лінзи видно лише відкритій лінзі; їх міряємо окремо, коли вона відкрита повністю.
+      if (node.closest('[data-lens-peek]')) return false;
+      return !(s.display === 'inline' && node.closest('p,li,td,dd'));
+    });
+    for (const node of controls) {
+      node.scrollIntoView({block: 'center'});
+      await new Promise(done => requestAnimationFrame(done));
+      const r = node.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      if (r.width >= 44 && r.height >= 44) continue; // сам бокс уже 44 × 44; проба потрібна лише меншим (невидима зона ::after, коло)
+      const hits = [[21, 0], [-21, 0], [0, 21], [0, -21]].map(([dx, dy]) => { const e = document.elementFromPoint(cx + dx, cy + dy); return !!e && (e === node || node.contains(e)); });
+      if (hits.includes(false)) out.push(`${(node.innerText || node.getAttribute('aria-label') || node.tagName).trim().replace(/\s+/g, ' ').slice(0, 40)} ${Math.round(r.width)}×${Math.round(r.height)}`);
+    }
+    for (const term of document.querySelectorAll('.eua-term')) {
+      const zone = getComputedStyle(term, '::after');
+      if (parseFloat(zone.width) < 44 || parseFloat(zone.height) < 44) out.push(`term «${term.textContent.trim()}» zone ${zone.width}×${zone.height}`);
+    }
+    return {count: controls.length, out};
+  });
+  // Кадри ядра лінзи: прокручуємо, доки лінза не відкриється повністю (--lens-progress = 1), і міряємо їх.
+  const peek = await page.evaluate(async () => {
+    const core = document.querySelector('.home-lens-core'), cells = [...document.querySelectorAll('[data-lens-peek] a')];
+    if (!core || !cells.length) return {found: false};
+    const start = core.getBoundingClientRect().top + scrollY - innerHeight;
+    for (let y = start; y < start + 3 * innerHeight; y += 20) {
+      scrollTo(0, y); await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+      if (getComputedStyle(core).getPropertyValue('--lens-progress').trim() === '1' && cells.every(cell => { const r = cell.getBoundingClientRect(); return r.top > 0 && r.bottom < innerHeight; })) break;
+    }
+    return {found: true, open: getComputedStyle(core).getPropertyValue('--lens-progress').trim(), sizes: cells.map(cell => { const r = cell.getBoundingClientRect(); return Math.round(Math.min(r.width, r.height) * 10) / 10; })};
+  });
+  check(where, peek.found && peek.open === '1' && peek.sizes.every(size => size >= 43.5), `the six frames in the open lens are 44 px targets (open ${peek.open}, sizes ${JSON.stringify(peek.sizes)})`);
+  check(where, small.count > 40 && small.out.length === 0, `every control has a 44 × 44 touch area (${small.count} measured; too small: ${small.out.join(' | ')})`);
+  check(where, seen.pageErrors.length === 0 && seen.console.length === 0, `no errors: ${[...seen.pageErrors, ...seen.console].join(' | ')}`);
+  await context.close();
+  // Без JavaScript: сучасна шапка з робочим «Про проєкт», без «прототипу», одне застереження.
+  const bare = await browser.newContext({viewport: {width: viewport.width, height: viewport.height}, javaScriptEnabled: false});
+  const plain = await bare.newPage();
+  await plain.goto(origin + '/index.html', {waitUntil: 'load'});
+  const facts = await plain.evaluate(() => ({
+    proto: /ПРОТОТИП|не продає істину/.test(document.body.innerText),
+    about: !!document.querySelector('header.home-header a[href="./about.html"]'),
+    emblem: getComputedStyle(document.querySelector('header.home-header .logo'), '::before').content,
+    notices: document.querySelectorAll('.eua-site-notice').length,
+    overflow: document.documentElement.scrollWidth - innerWidth
+  }));
+  check(where + ' without JavaScript', !facts.proto && facts.about && (facts.emblem === 'none' || facts.emblem === 'normal') && facts.notices === 1 && facts.overflow <= 1, `the scriptless home has the current header and footer (${JSON.stringify(facts)})`);
+  await artifact(plain, viewport, 'home-nojs', plain.locator('header.home-header'), {scroll: false});
+  await bare.close();
+}
 async function atlasLightFlow(browser, origin, viewport) {
   const where = `atlas light theme @${viewport.name}`;
   const phone = viewport.width <= 600;
@@ -6361,6 +6479,10 @@ try {
     for (const viewport of viewports) await isolatedFlow(articlePagesFlow, browser, origin, viewport);
   } else if (process.env.QA_SPECIALIST_ONLY === '1') {
     for (const viewport of shoulderViewports) await isolatedFlow(specialistReviewFlow, browser, origin, viewport);
+  } else if (process.env.QA_HOME_AUDIT_ONLY === '1') {
+    // Швидка перевірка лише потоків аудиту головної 2027-01-01 (світла тема й картка якості); повний прогін і CI виконують усе.
+    for (const viewport of viewports) await isolatedFlow(homeLightFlow, browser, origin, viewport);
+    for (const viewport of [...viewports, {name: 'mobile-narrow', width: 360, height: 780}]) await isolatedFlow(homeQualityFlow, browser, origin, viewport);
   } else if (process.env.QA_ABOUT_ONLY === '1') {
     // Швидка перевірка лише сторінки «Про проєкт» з анімацією «Космос усередині тебе» (2026-11-25); повний прогін і CI виконують усе.
     for (const viewport of [...viewports, {name: 'mobile-narrow', width: 360, height: 780}]) await isolatedFlow(aboutFlow, browser, origin, viewport);
@@ -6442,6 +6564,10 @@ try {
     for (const viewport of [...viewports, {name: 'mobile-narrow', width: 360, height: 780}]) await isolatedFlow(aboutCosmosFlow, browser, origin, viewport);
     for (const viewport of shoulderViewports) await isolatedFlow(specialistReviewFlow, browser, origin, viewport);
     for (const viewport of viewports) await isolatedFlow(noticeThemeFlow, browser, origin, viewport);
+    // Головна у світлій темі (аудит 2027-01-01): стрічка героя не лягає темною смугою на пошук і перше питання.
+    for (const viewport of viewports) await isolatedFlow(homeLightFlow, browser, origin, viewport);
+    // Картка якості головної (аудит 2027-01-01): висота, бічна прокрутка, клавіатура, зони дотику 44 × 44, без JavaScript.
+    for (const viewport of [...viewports, {name: 'mobile-narrow', width: 360, height: 780}]) await isolatedFlow(homeQualityFlow, browser, origin, viewport);
     for (const viewport of viewports) await changesFlow(browser, origin, viewport);
     for (const viewport of viewports) await researchFlow(browser, origin, viewport);
     for (const viewport of viewports) await isolatedFlow(provenanceStampFlow, browser, origin, viewport);

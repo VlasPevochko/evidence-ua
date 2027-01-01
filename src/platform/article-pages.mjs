@@ -200,6 +200,10 @@ export function articlePageHTML(html,id,{base,indexable=false,styles=[]}){
     if(found.length!==1)throw new Error(`The combined head must load ${name} exactly once (found ${found.length})`);
     head=head.replace(tag,'');
   }
+  // Наперед підвантажена стрічка героя (аудит головної 2027-01-01) потрібна лише головній: у розборі героя немає, тож тут її не вантажимо.
+  const homePreload=/<link rel="preload" href="\.\/home-spectrum-ribbon\.webp" as="image" data-home-only>/g;
+  if((head.match(homePreload)||[]).length!==1)throw new Error('The combined head must preload the hero ribbon exactly once (data-home-only)');
+  head=head.replace(homePreload,'');
   if(!head.includes('</head>'))throw new Error('The combined head is not closed');
   for(const href of styles)if(!/^\.\/[a-z0-9.-]+\.css\?v=\d+$/.test(href))throw new Error(`Unexpected stylesheet address: ${href}`);
   head=head.replace('</head>',styles.map(href=>`<link rel="stylesheet" href="${href}">`).join('')+visible+'</head>');

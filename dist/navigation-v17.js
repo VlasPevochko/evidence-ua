@@ -96,7 +96,8 @@
   const footer = document.querySelector('.mission');
   footer.replaceChildren();
   const brand = document.createElement('span'); brand.textContent = 'Evidence UA · Наука, здоров’я та рух';
-  const note = document.createElement('span'); note.textContent = 'Інформаційні матеріали, не індивідуальна медична рекомендація';
+  // 2027-01-01 (аудит головної, «Всі пункти»): застереження лишилось одне — рядок site-notice під підвалом (src/platform/site-notice.mjs);
+  // друге, «Інформаційні матеріали, не індивідуальна медична рекомендація», повторювало його іншими словами.
   const catalogLink = document.createElement('a'); catalogLink.href = './directions.html'; catalogLink.textContent = 'Каталог матеріалів →';
-  footer.append(brand, note, catalogLink);
+  footer.append(brand, catalogLink);
 })();

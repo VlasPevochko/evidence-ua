@@ -11,8 +11,12 @@ const home=unstampHome(fs.readFileSync('dist/index.html','utf8')),head=home.slic
 const spectrumCss=fs.readFileSync('dist/home-spectrum.css','utf8'),headerJs=fs.readFileSync('dist/site-header.js','utf8');
 
 // 1) Попереднє завантаження шрифту.
-const preloads=[...head.matchAll(/<link rel="preload"[^>]*>/g)].map(m=>m[0]);
+// 2027-01-01 (аудит головної): окрім шрифту, наперед вантажиться стрічка героя — найбільший елемент першого екрана (LCP на повільному 4G
+// 4,2 → 3,1 с). Правило «лише один шрифт» про шрифти, тож тут рахуємо шрифти окремо від картинки.
+const allPreloads=[...head.matchAll(/<link rel="preload"[^>]*>/g)].map(m=>m[0]);
+const preloads=allPreloads.filter(tag=>/as="font"/.test(tag));
 assert.equal(preloads.length,1,'exactly one font is preloaded (both fonts made the largest element paint later on a slow phone)');
+assert.deepEqual(allPreloads.filter(tag=>!/as="font"/.test(tag)),['<link rel="preload" href="./home-spectrum-ribbon.webp" as="image" data-home-only>'],'besides the font, only the hero ribbon is preloaded');
 const [preload]=preloads,href=/href="([^"]+)"/.exec(preload)[1];
 assert(/as="font"/.test(preload)&&/type="font\/woff2"/.test(preload)&&/\scrossorigin(?:[\s>=])/.test(preload),'a font preload needs as="font", type and crossorigin, or the browser fetches the font twice');
 assert(fs.existsSync('dist/'+href.replace(/^\.\//,'')),`the preloaded file exists (${href})`);

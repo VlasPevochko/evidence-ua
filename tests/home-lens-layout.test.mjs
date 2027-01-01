@@ -13,10 +13,13 @@ assert.equal(parsed.stage,1,'The stage contains the accessible central action');
 assert.equal(parsed.halves.length,2,'Both halves must carry the actual lens image');
 assert(parsed.halves[0].class.includes('home-lens-half--left'));
 assert(parsed.halves[1].class.includes('home-lens-half--right'));
-assert(parsed.halves.every(n=>n.decorative&&n.art.length===1&&n.art[0]==='./home-lens-core.webp'));
+// 2027-01-01 (аудит головної): ядро вантажиться легкою копією (scripts/make-home-lens-images.py) з srcset 480/840; оригінал 900 px лишився історією.
+assert(parsed.halves.every(n=>n.decorative&&n.art.length===1&&n.art[0]==='./home-lens-core-840.webp'));
 // 2026-11-15 (рішення власника «давай всі 4»): у ядрі стоять шість кадрів напрямів, тож після трьох картинок оздоби йдуть шість картинок кадрів
 // (ті самі файли, що у вікні вибору), так само ледачі й без alt (назва напряму це текст посилання).
-assert.deepEqual(parsed.images.map(n=>n.src),['./home-lens-nebula.webp','./home-lens-core.webp','./home-lens-core.webp','./card-art-muscle-v1-cosmic.webp','./card-art-cell-v1-cosmic.webp','./card-art-nutrition-v1-cosmic.webp','./card-art-supplements-v1-cosmic.webp','./card-art-movement-v2-cosmic.webp','./card-art-sleep-v2-cosmic.webp']);
+// 2027-01-01 (аудит головної): кадри ядра показуються 44–52 px, тож замість картин 1200 px стоять квадратні мініатюри 120 px
+// (центр тієї самої картини, як кадрувало object-fit: cover); туманність і ядро мають легкі копії з srcset.
+assert.deepEqual(parsed.images.map(n=>n.src),['./home-lens-nebula-1360.webp','./home-lens-core-840.webp','./home-lens-core-840.webp','./home-lens-peek-muscle.webp','./home-lens-peek-cell.webp','./home-lens-peek-nutrition.webp','./home-lens-peek-supplements.webp','./home-lens-peek-movement.webp','./home-lens-peek-sleep.webp']);
 assert(parsed.images.every(n=>n.lazy==='lazy'&&Number(n.width)>0&&Number(n.height)>0&&n.alt===''),'Below-hero decorative art must have stable dimensions and lazy loading');
 // 2026-11-15: було 1 (лише кнопка вибору); тепер кнопка й шість кадрів-посилань напрямів.
 assert.equal(parsed.controls,1+topics.length,'The central jump and the six direction frames are the internal actions');

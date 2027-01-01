@@ -378,3 +378,34 @@ body[data-platform-area="home"]:not([data-route-view="article"]) .spectrum-quest
 @media(max-width:560px){
   body[data-platform-area="home"]:not([data-route-view="article"]) .spectrum-search>svg{display:none}
 }
+
+/* Світла тема (аудит головної 2027-01-01, рішення власника «Всі пункти»): загальне правило appearance.css повертає природні кольори
+   кожному блоку з <canvas> (:has(>canvas)), і стрічка героя разом зі своїм темним фоном ставала темною смугою поверх пошуку й першого
+   питання. Стрічка лишається під фільтром сторінки: туманність лягає кольоровим «чорнилом» на світле тло, текст над нею читається.
+   Перевіряє homeLightFlow у Browser QA (контраст підказки пошуку, кнопки «Знайти» й першого питання). */
+html[data-theme="light"] body[data-platform-area="home"]:not([data-route-view="article"]) .spectrum-home .spectrum-ribbon{filter:none}
+
+/* Статична шапка (аудит головної 2027-01-01). Її бачать люди без JavaScript, а з JavaScript — лише назву до події load (далі спільна шапка
+   з site-header.js замінює її). Раніше це був старий вигляд: жовта «E», зелена картка меню й кнопка «Про проєкт», що без скрипта не працювала.
+   Тепер назва й пункти такі самі, як у спільній шапці головної: «Evidence UA» засічками з лавандовим «UA», текстові пункти, лінія знизу. */
+body[data-platform-area="home"]:not([data-route-view="article"]) .page>header.home-header:not(.eua-site-header) .logo::before{content:none!important;display:none!important}
+body[data-platform-area="home"]:not([data-route-view="article"]) .page>header.home-header:not(.eua-site-header) .logo{font-family:"Spectrum Serif",Georgia,"Times New Roman",serif!important;font-size:30px!important;font-weight:400!important;letter-spacing:-1px!important;color:#f5f5ed!important;text-decoration:none;gap:.25em!important}
+body[data-platform-area="home"]:not([data-route-view="article"]) .page>header.home-header:not(.eua-site-header) .logo b{color:var(--spectrum-accent,#d1a5ff);font-weight:400}
+html:not([data-home-js]) body[data-platform-area="home"]:not([data-route-view="article"]) .page>header.home-header:not(.eua-site-header){display:flex!important;flex-wrap:wrap;align-items:center;gap:4px 24px;padding:16px 20px!important;border-bottom:1px solid #cec2e23d;background:transparent!important}
+html:not([data-home-js]) body[data-platform-area="home"]:not([data-route-view="article"]) .page>header.home-header:not(.eua-site-header) nav{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:center;gap:0 20px!important;width:auto!important;margin:0 0 0 auto!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;backdrop-filter:none!important}
+html:not([data-home-js]) body[data-platform-area="home"]:not([data-route-view="article"]) .page>header.home-header:not(.eua-site-header) :is(nav a,.headbtn){display:inline-flex;align-items:center;width:auto!important;min-height:44px;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;backdrop-filter:none!important;box-shadow:none!important;color:#f7f3ef!important;font:400 17px/1.2 "Spectrum Serif",Georgia,"Times New Roman",serif!important;text-decoration:none;white-space:nowrap}
+html:not([data-home-js]) body[data-platform-area="home"]:not([data-route-view="article"]) .page>header.home-header:not(.eua-site-header) :is(nav a,.headbtn):is(:hover,:focus-visible){color:var(--spectrum-accent,#d1a5ff)!important}
+@media(max-width:700px){
+  html:not([data-home-js]) body[data-platform-area="home"]:not([data-route-view="article"]) .page>header.home-header:not(.eua-site-header) .logo{font-size:26px!important}
+  html:not([data-home-js]) body[data-platform-area="home"]:not([data-route-view="article"]) .page>header.home-header:not(.eua-site-header){display:flex!important;justify-content:flex-start!important;column-gap:18px}
+  html:not([data-home-js]) body[data-platform-area="home"]:not([data-route-view="article"]) .page>header.home-header:not(.eua-site-header) .logo{flex:1 0 100%!important;max-width:none!important}
+  html:not([data-home-js]) body[data-platform-area="home"]:not([data-route-view="article"]) .page>header.home-header:not(.eua-site-header) nav{display:contents!important}
+}
+
+/* «Перейти до змісту» (аудит головної 2027-01-01): перше, на що стає Tab; видиме лише у фокусі. Веде до заголовка «Почни з питання.». */
+body[data-platform-area="home"]:not([data-route-view="article"]) .home-skip{position:absolute;left:12px;top:-120px;z-index:1000;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:3px;background:#f5f5ed;color:#120d1f;font:500 15px/1.2 Inter,system-ui,sans-serif;text-decoration:none}
+body[data-platform-area="home"]:not([data-route-view="article"]) .home-skip:focus{top:12px;outline:2px solid var(--spectrum-accent,#d1a5ff);outline-offset:2px}
+@media print{body[data-platform-area="home"]:not([data-route-view="article"]) .home-skip{display:none!important}}
+
+/* Підпис смужки маршруту (аудит головної 2027-01-01): окремий рядок над назвою, мовою підписів головної (як «Як виглядає твердження…»). */
+body[data-platform-area="home"]:not([data-route-view="article"]) .spectrum-route-kicker{flex:0 0 100%;grid-column:1/-1;margin:0 0 -4px;color:var(--spectrum-muted);font:500 12px/1.4 Inter,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase}

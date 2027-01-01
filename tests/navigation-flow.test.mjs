@@ -54,7 +54,7 @@ for(const route of catalog.paths)for(let i=0;i<route.steps.length;i++){
  const url=new URL(learningHref(route.id,i),'https://evidence.invalid/');const location=learningLocation(url.href);assert.equal(location.index,i);assert.equal(location.path.id,route.id);
 }
 const muscle=fs.readFileSync('dist/muscle-lab.html','utf8'),home=fs.readFileSync('dist/index.html','utf8'),protein=fs.readFileSync('dist/protein-meta.html','utf8');
-assert(muscle.includes('href="./index.html#top"'));assert(muscle.includes('href="./directions.html"'));assert(home.includes('id="start-here"')&&home.includes('id="spectrum-directions-trigger"')&&home.includes('href="./directions.html"'));assert(protein.includes('href="./supplement-protein.html"'));assert(protein.includes('#top'));
+assert(muscle.includes('href="./index.html#top"'));assert(muscle.includes('href="./directions.html"'));assert(home.includes('id="start-here"')&&home.includes('id="spectrum-directions"')&&home.includes('href="./directions.html"'));assert(protein.includes('href="./supplement-protein.html"'));assert(protein.includes('#top'));
 // Execute the production home script, not a reimplementation of it.
 // 2026-11-17 (docs/HOME_SPLIT_PLAN.md, етап 2): розбори добавок мають власні сторінки. Скрипт головної більше не показує розбір у себе:
 // стару адресу (index.html#creatine, index.html#creatine-dosing, index.html#supplement-…) він переводить на сторінку розбору з тим самим якорем,

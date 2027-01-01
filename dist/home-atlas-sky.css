@@ -34,7 +34,10 @@ body[data-platform-area="home"] .atlas-sky-key{display:inline-block;width:7px;he
 body[data-platform-area="home"] .atlas-sky-key--full{outline:1.5px solid var(--spectrum-accent,#d1a5ff);outline-offset:3px;margin-right:9px}
 body[data-platform-area="home"] .atlas-sky-key--beta{background:#e2d6f6}
 /* Рух лише коли дозволено (клас sky-live ставить скрипт). */
-body[data-platform-area="home"] .sky-live .atlas-zone-star{opacity:var(--o,1);transform:scale(calc(.55 + var(--o,1)*.45))}
+/* 2027-01-01 (аудит головної): під час появи стискаються лише крапка й ореол. Раніше стискалась уся зірка-посилання, тож ще тьмяна
+   зірка внизу екрана мала ціль дотику 24 × 24 замість 44 × 44 (виміряно в homeQualityFlow). */
+body[data-platform-area="home"] .sky-live .atlas-zone-star{opacity:var(--o,1)}
+body[data-platform-area="home"] .sky-live .atlas-zone-star::before,body[data-platform-area="home"] .sky-live .atlas-zone-star::after{transform:scale(calc(.55 + var(--o,1)*.45))}
 body[data-platform-area="home"] .sky-live .sky-aura{opacity:var(--p,1)}
 @media (prefers-reduced-motion:no-preference){
   body[data-platform-area="home"] .atlas-starfield .sky-twinkle{animation:atlas-sky-twinkle 5s ease-in-out infinite alternate}

@@ -80,9 +80,9 @@ assert.equal(location.path.id,'energy');
 assert.equal(location.index,0);
 assert.equal(location.step.id,'mitochondrion');
 
-const trigger=page.links.find(link=>link.id==='spectrum-directions-trigger');
-assert.equal(trigger.href,'./directions.html');
-assert.equal(trigger.text,'Усі напрями');
+// 2027-01-01 (аудит головної, «Всі пункти»): у смужці маршруту більше немає «Усі напрями» (на «Напрями» вже ведуть шапка, лінза й підвал);
+// натомість смужка має підпис «Маршрут крок за кроком». Вікно напрямів нижче лишається: його відкриває «Напрями» в шапці.
+assert(!page.links.some(link=>link.id==='spectrum-directions-trigger'),'the duplicate «Усі напрями» is gone from the route bar');
 assert.equal(page.dialog.id,'spectrum-directions');
 assert(!('open' in page.dialog),'native dialog is closed before enhancement');
 assert.equal(page.dialog['aria-labelledby'],'spectrum-directions-title');

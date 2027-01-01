@@ -8,7 +8,8 @@ const html=fs.readFileSync('dist/index.html','utf8');
 const css=fs.readFileSync('dist/home-spectrum.css','utf8');
 const entry=fs.readFileSync('dist/home-spectrum.js','utf8');
 const motion=fs.readFileSync('dist/home-spectrum-wave.mjs','utf8');
-assert(html.includes('home-spectrum.css?v=8')&&html.includes('home-spectrum.js?v=12'),'selected hero assets are wired');
+// 2027-01-01: v=9 — світла тема стрічки героя (аудит головної).
+assert(html.includes('home-spectrum.css?v=9')&&html.includes('home-spectrum.js?v=12'),'selected hero assets are wired');
 for(const name of ['home-geo-hero.js','home-mobile-header.js','home-directions.js'])assert(!html.includes('src="./'+name),'obsolete home controllers are detached');
 assert(entry.includes('home-spectrum-wave.mjs?v=2'),'the active controller imports the tested ribbon renderer');
 assert(css.includes('home-spectrum-ribbon.webp')&&css.includes('radial-gradient'),'decorative static fallback survives missing Canvas/JavaScript');

@@ -13,9 +13,10 @@ for(const t of topics){const area=catalog.getArea(t.id);assert.equal(t.state,are
 // Owner decision 2026-10-27: the question-led cosmic hero replaces the old picker CTA.
 // Keep the legacy card/footer behavior below as a preservation check; its DOM rewrites are guarded on the new home.
 assert(index.includes('class="spectrum-home"')&&index.includes('id="spectrum-search"'),'The selected question-led hero is present');
-assert(index.includes('./home-spectrum.js?v=12')&&index.includes('./home-spectrum.css?v=8'),'The home controller and updated stylesheet are wired');
+// 2027-01-01: home-spectrum.css v=9 — світла тема стрічки героя (аудит головної).
+assert(index.includes('./home-spectrum.js?v=12')&&index.includes('./home-spectrum.css?v=9'),'The home controller and updated stylesheet are wired');
 assert(nav.includes("if (!document.querySelector('.spectrum-home'))"),'Legacy DOM replacement is disabled on the selected home');
-const catalogScript=index.indexOf('home-catalog.js?v=83'),navigationScript=index.indexOf('navigation-v17.js?v=77');
+const catalogScript=index.indexOf('home-catalog.js?v=83'),navigationScript=index.indexOf('navigation-v17.js?v=78'); // 2027-01-01: v=78 — у підвалі лишилось одне застереження (аудит головної).
 assert(catalogScript>=0&&navigationScript>catalogScript,'Canonical catalog loads before the retained evidence-guide bootstrap');
 for(const id of ['start-here','start-here-title','home-feedback','home-feedback-form','feedback-useful','feedback-stuck','feedback-change','home-feedback-output','home-feedback-status'])assert(index.includes(`id="${id}"`));
 assert(index.includes('id="feedback-generate" disabled'));assert(index.includes('не вказуйте персональних'.replace(/^н/,'Н')));assert(index.includes('Форма нічого не надсилає'));

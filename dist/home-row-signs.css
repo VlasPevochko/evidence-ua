@@ -51,3 +51,21 @@ body[data-platform-area="home"] .hs-floor{stroke:#8d7aa6;stroke-width:1}
 @media print{
   body[data-platform-area="home"] .home-row-sign{opacity:1}
 }
+
+/* Один вигляд згорнутих рядків (аудит головної 2027-01, пункт 5). Усі п'ять рядків — однакова рамка, висота, назва
+   засічками й підказка під нею; знак вмісту праворуч лише там, де є дані. Номер «02» прибрано; «Про сайт» і примітка
+   про статус перегляду стоять останніми (у розмітці теж, тож порядок табуляції збігається з видимим). */
+body[data-platform-area="home"]:not([data-route-view="article"]) #categories .start-choices{display:block;margin:16px 0 0;padding:0;border:0;background:none}
+body[data-platform-area="home"]:not([data-route-view="article"]) #categories :is(.home-examples,#home-learning-paths,#home-about,.home-fresh-fold,.home-library-fold){margin:16px 0 0;padding:0 24px;border:1px solid var(--spectrum-line,#2a2634);border-radius:3px;background:#100e16;box-shadow:none}
+body[data-platform-area="home"]:not([data-route-view="article"]) #categories .home-library-section{margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+body[data-platform-area="home"]:not([data-route-view="article"]) #categories :is(.home-examples,#home-learning-paths,#home-about,.home-fresh-fold,.home-library-fold)>summary{display:flex;align-items:center;gap:20px;min-height:88px;padding:16px 0;box-sizing:border-box}
+body[data-platform-area="home"]:not([data-route-view="article"]) #categories :is(.home-examples,#home-learning-paths,#home-about,.home-fresh-fold,.home-library-fold)>summary>span:not(.home-row-sign){display:grid;gap:4px;flex:1 1 auto;min-width:0}
+body[data-platform-area="home"]:not([data-route-view="article"]) #categories :is(.home-examples>summary .home-row-title,#home-about>summary .home-row-title,#home-learning-paths>summary strong,.home-fresh-fold-title,.home-library-title){display:block;margin:0;color:var(--spectrum-text,#f1edf7);font:400 26px/1.2 "Source Serif 4",Georgia,serif;letter-spacing:-.015em}
+body[data-platform-area="home"]:not([data-route-view="article"]) #categories :is(.home-examples>summary .home-row-hint,#home-about>summary .home-row-hint,#home-learning-paths>summary small,.home-fresh-fold-hint,.home-library-note){display:block;margin:0;color:var(--spectrum-muted,#b8b0c6);font:400 13px/1.5 Inter,system-ui,sans-serif;letter-spacing:0}
+body[data-platform-area="home"]:not([data-route-view="article"]) #categories #home-about~.start-status{margin:20px 0 0;padding:0;border:0;color:var(--spectrum-muted,#b8b0c6);font:400 13px/1.6 Inter,system-ui,sans-serif}
+@media(max-width:600px){
+  body[data-platform-area="home"]:not([data-route-view="article"]) #categories :is(.home-examples,#home-learning-paths,#home-about,.home-fresh-fold,.home-library-fold){padding:0 18px}
+  body[data-platform-area="home"]:not([data-route-view="article"]) #categories :is(.home-examples,#home-learning-paths,#home-about,.home-fresh-fold,.home-library-fold)>summary{min-height:80px;padding:14px 0}
+  body[data-platform-area="home"]:not([data-route-view="article"]) #categories :is(#home-learning-paths,.home-library-fold,.home-fresh-fold)>summary{display:grid;gap:4px 0}
+  body[data-platform-area="home"]:not([data-route-view="article"]) #categories :is(.home-examples>summary .home-row-title,#home-about>summary .home-row-title,#home-learning-paths>summary strong,.home-fresh-fold-title,.home-library-title){font-size:23px}
+}

@@ -14,7 +14,11 @@ function inspect(markup,expression){return JSON.parse(execFileSync('python',['-c
 // 1. Усі шість рядків мають підказку: три маршрути («Кроки маршруту») і три службові блоки.
 const rows=inspect(index,`[{'id':n.get('id'),'cls':n.get('class'),'title':(n.xpath('./summary//*[@class="home-row-title"]')[0].text_content()).strip(),'hint':n.xpath('./summary//*[@class="home-row-hint"]')[0].text_content().strip(),'hints':len(n.xpath('./summary//*[@class="home-row-hint"]')),'summaryChildren':len(n.xpath('./summary/*'))} for n in root.xpath('//body/*[contains(@class,"page")]//details[summary//*[@class="home-row-hint"]]')]`);
 // EU-01 adds a fourth route; service rows and compactness limits stay unchanged.
-assert.equal(rows.length,catalog.paths.length+3,'Every route outline and the three service rows carry a preview');
+// Аудит головної 2027-01, пункт 5: «З чого почати?» отримав ту саму розмітку назви й підказки, тож рядків із підказкою на один більше.
+assert.equal(rows.length,catalog.paths.length+4,'Every route outline, «З чого почати?» and the three service rows carry a preview');
+const examplesRow=rows.find(r=>/home-examples/.test(r.cls||''));
+assert(examplesRow&&examplesRow.title==='З чого почати?'&&examplesRow.hint==='Три приклади для першого знайомства','«З чого почати?» keeps its words in the shared title + hint markup');
+assert.equal(inspect(index,`len(root.xpath('//details[contains(@class,"home-examples")]//*[contains(@class,"home-example-links")]/a'))`),3,'The hint «Три приклади» matches the three example links');
 assert.equal(rows.filter(r=>/home-path-outline/.test(r.cls||'')).length,catalog.paths.length,'Every route outline has a preview');
 assert.deepEqual(rows.filter(r=>r.id).map(r=>r.id),['home-about','home-overview','home-feedback'],'The three service rows keep their ids');
 for(const row of rows){
@@ -28,7 +32,7 @@ const byId=Object.fromEntries(rows.filter(r=>r.id).map(r=>[r.id,r]));
 assert.equal(byId['home-about'].title,'Про сайт: зміст і відгук');
 assert.equal(byId['home-overview'].title,'Що є всередині Evidence UA');
 assert.equal(byId['home-feedback'].title,'Поділитися враженням про сайт');
-assert(rows.filter(r=>!r.id).every(r=>/^Кроки маршруту\s*\d+$/.test(r.title)),'Route outlines keep the title «Кроки маршруту N»');
+assert(rows.filter(r=>!r.id&&!/home-examples/.test(r.cls||'')).every(r=>/^Кроки маршруту\s*\d+$/.test(r.title)),'Route outlines keep the title «Кроки маршруту N»');
 
 // 3. Числа в підказках збігаються з реальним вмістом. Підрахунок із розмітки, а не з пам’яті.
 const counts=inspect(index,`{'parts':len(root.xpath('//*[@id="home-overview"]//*[contains(@class,"home-overview-grid")]/article')),'links':len(root.xpath('//*[@id="home-overview"]//a')),'aboutLinks':len(root.xpath('//*[@id="home-about"]//a')),'questions':len(root.xpath('//*[@id="home-feedback-form"]//textarea')),'numberedQuestions':len(root.xpath('//*[@id="home-feedback-form"]//label[re:test(normalize-space(text()),"^[0-9]\\\\.")]',namespaces={'re':'http://exslt.org/regular-expressions'}))}`);
@@ -74,7 +78,8 @@ assert(/\.home-row-hint\{[^}]*font:400 12px\/1\.5/.test(block),'The preview is 1
 assert(/\.home-row-hint\{[^}]*var\(--spectrum-muted\)/.test(block)&&/\.home-row-title\{[^}]*var\(--spectrum-text\)/.test(block),'Colours come from the home variables, not new hard-coded values');
 assert(!/https?:\/\//.test(block),'No third-party requests in the new styles');
 // Поруч виправлено давній дефект: рядок відгуку тримав застарілу округлу рамку з home-lower.css, і текст упирався в рамку. Тепер він плоский, як сусідні (перевіряє й Browser QA: обчислена рамка 0 і радіус 0).
-assert(/#start-here \.home-about-body>#home-feedback\{[^}]*border:0;border-top:1px solid var\(--spectrum-line\);border-radius:0/.test(block),'The feedback row is flat like its neighbours, the old rounded frame no longer shows');
+// Аудит 2027-01, пункт 5: «Про сайт» переїхав із #start-here, тож правило тримається за обидва батьківські блоки.
+assert(/:is\(#start-here,#home-about\) \.home-about-body>#home-feedback\{[^}]*border:0;border-top:1px solid var\(--spectrum-line\);border-radius:0/.test(block),'The feedback row is flat like its neighbours, the old rounded frame no longer shows');
 assert(Number((index.match(/home-spectrum\.css\?v=(\d+)/)||[])[1])>=5,'The stylesheet version is raised (at least 5) so browsers drop the cached copy'); // 2026-11-02: «не нижча за 5», бо наступні зміни стилів головної піднімають версію далі (T5: v=6)
 
 // 7. Журнал оновлень: запис про зміну є, без наукових тверджень.

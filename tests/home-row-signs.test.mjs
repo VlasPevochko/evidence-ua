@@ -79,7 +79,8 @@ assert.throws(()=>placeSign('<p></p>','FRESH','x'),/markers are missing/);
 assert.equal(placeSign(placeSign(index,'FRESH',signHTML('fresh',rhythm)),'LIBRARY',signHTML('library',shelf)),index,'placing the signs again changes nothing');
 
 // 6. Стилі: «+» і «−» більше не малюються в цих рядках, стан показує кутик; знак не менший за 30 px заввишки; без зовнішніх запитів.
-assert(index.includes('<link rel="stylesheet" href="./home-row-signs.css?v=1">'),'the stylesheet is linked with a version');
+// v=2: аудит головної 2027-01, пункт 5 додав у цей файл один вигляд згорнутих рядків.
+assert(index.includes('<link rel="stylesheet" href="./home-row-signs.css?v=2">'),'the stylesheet is linked with a version');
 assert(index.indexOf('home-row-signs.css')>index.indexOf('home-fresh.css')&&index.indexOf('home-row-signs.css')>index.indexOf('home-lens.css')&&index.indexOf('home-row-signs.css')>index.indexOf('home-spectrum.css'),'the stylesheet loads after the sheets whose «+» it replaces');
 assert(!/content:"[+−]"/.test(css),'no plus or minus glyph in the new sheet');
 const after=/:is\(([^)]*)\)>summary::after\{\s*content:"";/.exec(css);

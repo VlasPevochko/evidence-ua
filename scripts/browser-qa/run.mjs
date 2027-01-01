@@ -6019,7 +6019,8 @@ async function homeRowsFlow(browser, origin, viewport) {
         };
       });
     });
-    check(where, rows.length === catalog.paths.length + 3, `every route and the three service rows carry a preview, found ${rows.length}`);
+    // Аудит головної 2027-01, пункт 5: «З чого почати?» отримав ту саму назву з підказкою, тож рядків на один більше.
+    check(where, rows.length === catalog.paths.length + 4, `every route, «З чого почати?» and the three service rows carry a preview, found ${rows.length}`);
     for (const row of rows) {
       const name = `${row.name} (${row.height}px)`;
       check(where, row.hintVisible && row.titleAbove, `${name}: the preview is visible under the title`);

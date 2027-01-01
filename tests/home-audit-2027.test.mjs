@@ -49,6 +49,8 @@ assert(/\.eua-term::after\{[^}]*width:max\(calc\(100% \+ 12px\),44px\);height:44
 
 // 6. Смужка маршруту: підпис є, дубль «Усі напрями» прибрано; вікно напрямів лишилось для «Напрями» в шапці.
 assert(home.includes('<p class="spectrum-route-kicker">Маршрут крок за кроком</p>'), 'the route bar says what it is');
+// На головній немає тексту дрібніше 12 px (homeFreshFlow); підпис смужки теж ≥ 12 px.
+assert.match(fs.readFileSync('dist/home-spectrum.css','utf8'), /\.spectrum-route-kicker\{[^}]*font:500 (1[2-9]|[2-9]\d)px/, 'the route kicker is at least 12 px');
 assert(!home.includes('spectrum-directions-trigger') && home.includes('id="spectrum-directions"'), 'the duplicate «Усі напрями» is gone, the directions dialog stays');
 
 // 7. Картка якості: скрипт вимірів і потоки Browser QA на місці.

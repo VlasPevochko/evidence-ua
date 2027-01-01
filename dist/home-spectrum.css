@@ -408,4 +408,4 @@ body[data-platform-area="home"]:not([data-route-view="article"]) .home-skip:focu
 @media print{body[data-platform-area="home"]:not([data-route-view="article"]) .home-skip{display:none!important}}
 
 /* Підпис смужки маршруту (аудит головної 2027-01-01): окремий рядок над назвою, мовою підписів головної (як «Як виглядає твердження…»). */
-body[data-platform-area="home"]:not([data-route-view="article"]) .spectrum-route-kicker{flex:0 0 100%;grid-column:1/-1;margin:0 0 -4px;color:var(--spectrum-muted);font:500 11px/1.4 Inter,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase}
+body[data-platform-area="home"]:not([data-route-view="article"]) .spectrum-route-kicker{flex:0 0 100%;grid-column:1/-1;margin:0 0 -4px;color:var(--spectrum-muted);font:500 12px/1.4 Inter,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase}

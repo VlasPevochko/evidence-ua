@@ -317,6 +317,56 @@ export const creatineEvidenceRecords: EvidenceRecord[] = [
     interpretation:
       "Дані не підтримують універсального твердження, що кофеїн скасовує ефект креатину.",
     reviewStatus: "pending"
+  },
+
+  {
+    id: "EVR-000231",
+    sourceId: "SRC-000124",
+    claimId: "CLM-000004",
+    evidenceLayer: "human_outcome",
+    outcome: { name: "Креатинін крові (здорові активні дорослі)" },
+    result: {
+      effectMeasure: "mean_difference",
+      estimate: 12.1,
+      lowerCI: 8.42,
+      upperCI: 15.79,
+      confidenceLevel: 95,
+      unit: "мкмоль/л",
+      summary: "Креатин підвищував креатинін крові приблизно на 0,14 мг/дл; різниці між схемами прийому не виявили (аналіз пошуковий, мала потужність)."
+    },
+    direction: "supports_claim",
+    relevance: "direct",
+    roleForClaim: "supporting",
+    interpretation:
+      "Креатинін росте, а сечовина не змінювалась; узгоджується з тим, що підвищення креатиніну саме собою не означає шкоди нирок.",
+    extractionNotes: ["8 досліджень (11 порівнянь) з 12 включених; анотація PubMed."],
+    reviewStatus: "pending"
+  },
+
+  {
+    id: "EVR-000232",
+    sourceId: "SRC-000124",
+    claimId: "CLM-000003",
+    evidenceLayer: "human_outcome",
+    outcome: { name: "Фільтрація, виміряна незалежно від креатиніну (кліренс ⁵¹Cr-EDTA)" },
+    result: {
+      effectMeasure: "стандартизована різниця середніх",
+      estimate: 0.13,
+      lowerCI: -0.61,
+      upperCI: 0.88,
+      confidenceLevel: 95,
+      summary: "Одне мале дослідження з вибуттям 43%: зміни фільтрації не виявлено."
+    },
+    direction: "neutral",
+    relevance: "direct",
+    roleForClaim: "supporting",
+    interpretation:
+      "Автори пишуть, що дані узгоджуються з відсутністю впливу на нирки у здорових дорослих, але через непрямі дані й низьку певність безпеки для нирок не доводять. Потрібні дослідження з еталонним вимірюванням фільтрації.",
+    extractionNotes: [
+      "Оцінки за креатиніном у 4 порівняннях: SMD −0,68 (−1,50…0,13), I² = 73%; загальну об’єднану оцінку, що змішує методи, автори не інтерпретують.",
+      "Анотація PubMed."
+    ],
+    reviewStatus: "pending"
   }
 ];
 

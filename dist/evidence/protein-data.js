@@ -116,7 +116,9 @@ const sources = [
     populationSummary: '49 РКД, 1863 учасники (35 ± 20 років); силові тренування 6–52 тижні.',
     methodsSummary: 'Повний текст прочитано в PubMed Central. Метааналіз випадкових ефектів, метарегресія, аналіз точки зламу.',
     keyLimitations: ['Дослідження з високим ризиком упередженості виключено до аналізу; аналіз чутливості не змінив висновків для 1ПМ і безжирової маси.', 'Виправлення 2020 року (PMID 32943392) додає декларацію конфлікту інтересів автора; числові результати не змінено.'],
-    funding: null, conflicts: null
+    funding: null,
+    conflicts: {status: 'reported', summary: 'За виправленням журналу 2020 року: один з авторів (Brad Schoenfeld) під час роботи над статтею входив і далі входить до дорадчої ради Dymatize Nutrition, виробника спортивних добавок. У первісній статті цього не було.'},
+    sourceStatus: 'corrected', correctionCheckedOn: '2027-01-01', correction: {year: 2020, doi: '10.1136/bjsports-2017-097608corr1', pmid: '32943392', summary: 'додано пропущену декларацію конфлікту інтересів одного з авторів. Числа й висновки статті не змінювались.'}
   }),
   source('SRC-000055', {
     title: 'Systematic review and meta-analysis of protein intake to support muscle mass and function in healthy adults',

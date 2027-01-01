@@ -130,6 +130,10 @@ export interface Source {
   pubmedUrl?: string;
   publicationStatus?: "published" | "online_ahead_of_print" | "preprint";
   sourceStatus: "active" | "corrected" | "expression_of_concern" | "retracted" | "withdrawn" | "preprint";
+  /** Надруковане виправлення статті (не відкликання). summary — що змінено і чи впливає це на висновки; текст показує картка джерела. */
+  correction?: { year?: number; doi?: string; pmid?: string; summary: string };
+  /** Дата, коли перевіряли PubMed на виправлення й відкликання (РРРР-ММ-ДД). */
+  correctionCheckedOn?: string;
 
   populationSummary?: string;
   methodsSummary?: string;

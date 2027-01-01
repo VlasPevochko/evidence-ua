@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {publicText} from '../src/evidence/core/public-text.mjs';
-import {evidenceBase,legacySources} from '../dist/evidence/data.js?v=1.8';
+import {evidenceBase,legacySources} from '../dist/evidence/data.js?v=1.9';
 import {EvidenceDrawer,SourceCard,MechanismInteractive,StructureExplorer,ClaimCard,renderModule} from '../dist/evidence/ui.js';
 assert.equal(publicText('Hedges_g'),"Hedges' g (стандартизована різниця)");assert.equal(publicText('mean_difference'),'різниця середніх');assert.equal(publicText('mg/dL'),'мг/дл');
 assert.equal(publicText('Ефект 0.14 mg/dL (95% CI 0.05–0.22)'), 'Ефект 0,14 мг/дл (95% ДІ 0,05–0,22)');

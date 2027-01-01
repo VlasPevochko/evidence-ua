@@ -7,7 +7,9 @@ import fs from 'node:fs';
 
 // Review correction requested by the owner: learning routes are visible outside About; overview and feedback remain folded.
 const html=fs.readFileSync('dist/index.html','utf8'),css=fs.readFileSync('dist/home-about.css','utf8'),js=fs.readFileSync('dist/home-about.js','utf8');
-const group=html.match(/<details class="home-about" id="home-about">([\s\S]*?)<\/details> <p class="start-status">/);
+// Аудит головної 2027-01, пункт 5: «Про сайт» і примітка стоять останніми, після «Бібліотеки доказів»; між групою й примітою тепер перенос рядка.
+const group=html.match(/<details class="home-about" id="home-about">([\s\S]*?)<\/details>\s*<p class="start-status">/);
+assert(html.indexOf('<details class="home-about" id="home-about">')>html.indexOf('<section class="home-library-section"'),'The service row comes after the evidence library');
 assert(group,'The group wraps overview and feedback and ends before the status note');
 assert(!group[1].includes('id="home-learning-paths"'), 'Learning routes must be outside About');
 assert(!/<details class="home-about"[^>]*\sopen/.test(html),'The group starts folded');

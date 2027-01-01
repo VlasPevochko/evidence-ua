@@ -57,3 +57,19 @@ assert(!home.includes('spectrum-directions-trigger') && home.includes('id="spect
 const qa = read('scripts/browser-qa/run.mjs');
 assert(fs.existsSync('scripts/browser-qa/home-quality.mjs') && /async function homeQualityFlow/.test(qa) && /async function homeLightFlow/.test(qa), 'the home quality card and its browser checks exist');
 console.log('Home audit 2027-01: light ribbon, static shell, lighter images, accessibility, route bar and quality card checks passed.');
+
+// Пункт 5 (окремий PR-макет): один вигляд згорнутих рядків, порядок «старт → маршрути → … → службове».
+{
+  const home = fs.readFileSync('dist/index.html', 'utf8');
+  const signs = fs.readFileSync('dist/home-row-signs.css', 'utf8');
+  const at = s => home.indexOf(s);
+  const order = ['<details class="home-examples">', '<details id="home-learning-paths">', '<details class="home-fresh-fold">', '<section class="home-library-section"', '<details class="home-about" id="home-about">', '<p class="start-status">'];
+  order.forEach(s => assert.ok(at(s) > 0, `row present: ${s}`));
+  for (let i = 1; i < order.length; i++) assert.ok(at(order[i - 1]) < at(order[i]), `rows keep the order: ${order[i - 1]} before ${order[i]}`);
+  assert.ok(!home.includes('home-chapter-number'), 'the lone «02» is gone');
+  assert.ok(at('<p class="start-status">') < at('</section><footer class="mission">') && at('<p class="start-status">') > at('<details class="home-about"'), 'the status note closes the list, inside #categories');
+  assert.match(home, /<details class="home-examples"><summary><span class="home-row-text"><span class="home-row-title">З чого почати\?<\/span><small class="home-row-hint">/, '«З чого почати?» uses the shared title + hint markup');
+  const rowSet = ':is(.home-examples,#home-learning-paths,#home-about,.home-fresh-fold,.home-library-fold)';
+  assert.ok(signs.includes(`#categories ${rowSet}>summary{display:flex;align-items:center;gap:20px;min-height:88px`), 'all five rows share one summary size');
+  assert.match(signs, /\.home-library-title\)\{display:block;margin:0;color:var\(--spectrum-text,#f1edf7\);font:400 26px\/1\.2 "Source Serif 4"/, 'all five titles share one serif size');
+}

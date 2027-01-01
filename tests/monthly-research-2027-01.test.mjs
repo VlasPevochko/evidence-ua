@@ -68,10 +68,17 @@ for (const [b, ids, claimId, level] of added) {
   }
   assert.equal(b.claims.find(c => c.id === claimId).evidenceConfidence, level, claimId + ': рівень не змінено');
 }
-// Розбіжність креатину 45+/60+ позначена чесно, а не як підтвердження.
+// Креатин 60+: спершу (PR #221) EVR-000237 стояв як «змішані результати», бо суперечив тексту v1.0; за рішенням власника «2 переглянь»
+// формулювання CLM-000069 v1.1 прямо називає слабкий сигнал для вставання зі стільця, тож запис тепер його підтримує.
 const sitToStand = creatineMoreBase.records.find(r => r.id === 'EVR-000237');
-assert.equal(sitToStand.direction, 'mixed');
-assert.equal(sitToStand.roleForClaim, 'context_only');
+const creatine60 = creatineMoreBase.claims.find(c => c.id === 'CLM-000069');
+assert.equal(sitToStand.direction, 'supports_claim');
+assert.equal(sitToStand.relevance, 'partially_direct');
+assert.equal(creatine60.version, '1.1');
+assert(creatine60.statement.includes('слабкий сигнал') && creatine60.statement.includes('вставання зі стільця'));
+assert(!creatine60.statement.includes('статистично не підтверджений'), 'старе формулювання v1.0 прибрано');
+assert.equal(creatine60.shortStatement, 'Від 60 років — трохи більше сили разом із тренуваннями.');
+assert.equal(creatine60.publicationAcceptance.at, '2027-01-01');
 
 // 5. Кофеїн: рядок про дітей і підлітків, формулювання твердження те саме.
 const energy = caffeineBase.claims.find(c => c.id === 'CLM-000080');

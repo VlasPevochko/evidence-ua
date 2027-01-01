@@ -63,7 +63,7 @@ export const creatineModule: EvidenceModule = {
     {
       id: "sources",
       type: "sources",
-      sourceIds: ["SRC-000001", "SRC-000002", "SRC-000003", "SRC-000004", "SRC-000005", "SRC-000006", "SRC-000007", "SRC-000008", "SRC-000009", "SRC-000010", "SRC-000011"],
+      sourceIds: ["SRC-000001", "SRC-000002", "SRC-000003", "SRC-000004", "SRC-000005", "SRC-000006", "SRC-000007", "SRC-000008", "SRC-000009", "SRC-000010", "SRC-000011", "SRC-000124"],
       title: "Джерела"
     },
     {

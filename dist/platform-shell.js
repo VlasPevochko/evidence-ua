@@ -1,4 +1,4 @@
-import './site-header.js?v=22';
+import './site-header.js?v=23';
 import {toolsHTML,mountQuickTools} from './platform-tools.js?v=111';
 import {mountNextSteps,mountSavedHome} from './platform-next-steps.js?v=6';
 import {mountTerms} from './platform-terms.js?v=5';

@@ -35,7 +35,7 @@ const linkRE=/<a\b[^>]*href="(https:\/\/(?:pubmed\.ncbi\.nlm\.nih\.gov|ods\.od\.
 const links=new Map();let m;while((m=linkRE.exec(legacy))){links.set(m[1],{url:m[1],title:m[2].replace(/<[^>]*>/g,'').trim(),reviewStatus:'Потребує outcome-level перевірки'});}
 data.push('export const legacySources = '+JSON.stringify([...links.values()],null,2)+';');
 fs.writeFileSync(path.join(out,'data.js'),data.join('\n'));
-fs.writeFileSync(path.join(out,'ui.js'),fs.readFileSync(path.join(root,'src/evidence/evidence-ui.mjs'),'utf8').replace("from './data.js'", "from './data.js?v=1.8'").replace("from './components.js'", "from './components.js?v=2.2'").replace("from './module-composer.js'", "from './module-composer.js?v=2.0'"));
+fs.writeFileSync(path.join(out,'ui.js'),fs.readFileSync(path.join(root,'src/evidence/evidence-ui.mjs'),'utf8').replace("from './data.js'", "from './data.js?v=1.9'").replace("from './components.js'", "from './components.js?v=2.2'").replace("from './module-composer.js'", "from './module-composer.js?v=2.0'"));
 fs.copyFileSync(path.join(root,'src/evidence/evidence.css'),path.join(out,'evidence.css'));
 const {renderModule}=await import(pathToFileURL(path.join(out,'ui.js'))+'?build='+Date.now());
 const pubStart=legacy.lastIndexOf('<div',legacy.indexOf('id="pubmed-live"'));
@@ -46,7 +46,7 @@ html=html.replace(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g,(tag,body)=>body.i
 // Place CSS last in head to isolate current module overrides; load JS after legacy route initialization.
 html=html.replace(/<link[^>]*data-evidence-style[^>]*>/g,'').replace(/<script[^>]*data-evidence-script[^>]*><\/script>/g,'');
 html=html.replace('</head>','<link rel="stylesheet" href="./evidence/evidence.css?v=1.9" data-evidence-style></head>');
-html=html.replace('</body>','<script type="module" src="./evidence/ui.js?v=2.3" data-evidence-script></script></body>');
+html=html.replace('</body>','<script type="module" src="./evidence/ui.js?v=2.4" data-evidence-script></script></body>');
 // Only visible text: do not localize code, URLs, attributes, scientific values or article titles.
 html=html.split(/(<script\b[\s\S]*?<\/script>|<style\b[\s\S]*?<\/style>)/gi).map((part,i)=>i%2?part:part.replace(/>([^<>]+)</g,(all,text)=>'>'+publicText(text)+'<')).join('');
 html=html.replace('<a href="#categories">Практика</a>','').replace('07 СВІТІВ ЗНАНЬ','НАПРЯМИ ЗНАНЬ').replace('Ця демонстрація не містить медичних рекомендацій.','Матеріал освітній і не є персональною медичною рекомендацією.');

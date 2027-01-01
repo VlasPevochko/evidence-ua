@@ -1,4 +1,4 @@
-import "./site-header.js?v=22";
+import "./site-header.js?v=23";
 
 export const fatStages = Object.freeze([
   {

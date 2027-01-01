@@ -9,7 +9,8 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import {execFileSync} from 'node:child_process';
 import {evidenceBase, getClaim, recordsFor, ClaimCard, EvidenceDrawer, ConfidenceBadge, renderModule, MechanismInteractive, escapeHTML, mountEvidenceUI, PhaseExplorer, mountPhaseExplorer, StructureExplorer, mountStructureExplorer} from '../dist/evidence/ui.js';
-import {creatineModule,presentation,legacySources} from '../dist/evidence/data.js?v=1.8';
+// 2027-01-01: data.js v=1.9 і ui.js v=2.4 — нові джерело й записи креатину (щомісячна перевірка досліджень), щоб браузер не показував кеш.
+import {creatineModule,presentation,legacySources} from '../dist/evidence/data.js?v=1.9';
 import {createEvidenceBase,approvalProblems} from '../dist/evidence/registry.js';
 import {ClaimCard as SharedClaimCard,EvidenceDrawer as SharedEvidenceDrawer,bindEvidenceUI} from '../dist/evidence/components.js';
 import {renderEvidenceModule} from '../dist/evidence/module-composer.js';
@@ -30,7 +31,7 @@ check('mechanism has controls, chemistry, provenance and no auto-play',()=>{cons
 check('legacy source discovery preserved, not auto-claimed as evidence',()=>{assert(legacySources.some(s=>s.url.includes('39519498')));assert(legacySources.some(s=>s.url.includes('40944139')));assert(legacySources.every(s=>s.reviewStatus.includes('перевірки')));});
 check('HTML safe interpolation',()=>assert.equal(escapeHTML('<script>"&'), '&lt;script&gt;&quot;&amp;'));
 const html=fs.readFileSync('src/site/index.combined.html','utf8'); /* 2026-11-17 (docs/HOME_SPLIT_PLAN.md, етап 3): на сайті dist/index.html це лише головна; розбори читаємо зі спільного документа src/site/index.combined.html (з нього вирізаються і головна, і сторінки розборів) */
-check('new module assets and existing routes / PubMed controls present',()=>{for(const id of ['creatine','supplement-protein','supplement-caffeine','research-load','pubmed-live','research-topic','research-results','eua-evidence-dialog'])assert(html.includes(`id="${id}"`));for(const file of ['movement.html','nutrition.html','protein-meta.html'])assert(fs.existsSync('dist/'+file));assert(html.includes('evidence/ui.js?v=2.3'));assert(html.includes('evidence/evidence.css?v=1.9'));});
+check('new module assets and existing routes / PubMed controls present',()=>{for(const id of ['creatine','supplement-protein','supplement-caffeine','research-load','pubmed-live','research-topic','research-results','eua-evidence-dialog'])assert(html.includes(`id="${id}"`));for(const file of ['movement.html','nutrition.html','protein-meta.html'])assert(fs.existsSync('dist/'+file));assert(html.includes('evidence/ui.js?v=2.4'));assert(html.includes('evidence/evidence.css?v=1.9'));});
 check('module IDs unique; full-width mobile / dialog / reduced-motion CSS',()=>{const start=html.indexOf('<section id="creatine"'),end=html.indexOf('</dialog>',start);const module=html.slice(start,end);const ids=[...module.matchAll(/(?:^|\s)id="([^"]+)"/g)].map(m=>m[1]);assert.equal(new Set(ids).size,ids.length);const css=fs.readFileSync('dist/evidence/evidence.css','utf8');assert(css.includes('grid-template-columns:minmax(0,1fr)'));assert(css.includes('height:100dvh'));assert(css.includes('prefers-reduced-motion:reduce'));assert(css.includes(':focus-visible'));});
 check('legacy inline scripts remain syntactically valid',()=>{for(const m of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)){if(m[1].trim())new vm.Script(m[1]);}});
 check('hero cannot inherit legacy 88px header; module layout is explicitly in flow',()=>{

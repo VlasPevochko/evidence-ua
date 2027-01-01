@@ -238,6 +238,33 @@ export const creatineSources: Source[] = [
       "Разовий і тривалий прийом кофеїну не є взаємозамінними питаннями."
     ],
     lastChecked: "2026-10-10"
+  },
+
+  {
+    id: "SRC-000124",
+    title:
+      "Creatine supplementation and kidney function in healthy, physically active adults: a systematic review and meta-analysis and the evidence gap in directly measured glomerular filtration",
+    shortCitation: "Raihan FA, Supriyanta A. Int Urol Nephrol. 2026.",
+    year: 2026,
+    journal: "International Urology and Nephrology",
+    publicationType: "systematic_review_meta_analysis",
+    studyDesign: "random-effects meta-analysis of randomized controlled trials (PROSPERO CRD420261470453)",
+    identifiers: {
+      doi: "10.1007/s11255-026-05495-5",
+      pmid: "43050022"
+    },
+    pubmedUrl: "https://pubmed.ncbi.nlm.nih.gov/43050022/",
+    publicationStatus: "online_ahead_of_print",
+    sourceStatus: "active",
+    populationSummary:
+      "12 рандомізованих досліджень (356 учасників), здорові фізично активні дорослі 18–45 років; креатин моногідрат проти плацебо чи контролю.",
+    methodsSummary:
+      "Прочитано анотацію в PubMed. Пошук до 6 серпня 2026 року; фільтрацію окремо розділено за способом вимірювання: за креатиніном чи незалежно від нього.",
+    keyLimitations: [
+      "Фільтрацію незалежно від креатиніну виміряло лише одне мале дослідження з вибуттям 43% учасників; певність автори оцінили як низьку або дуже низьку.",
+      "32 із 46 звітів автори не змогли отримати, тож огляд може бути неповним."
+    ],
+    lastChecked: "2027-01-01"
   }
 ];
 

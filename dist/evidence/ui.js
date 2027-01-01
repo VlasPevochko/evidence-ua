@@ -1,4 +1,4 @@
-import { evidenceBase, creatineSources, creatineEvidenceRecords, creatineModule, presentation, legacySources, muscleVisual } from './data.js?v=1.8';
+import { evidenceBase, creatineSources, creatineEvidenceRecords, creatineModule, presentation, legacySources, muscleVisual } from './data.js?v=1.9';
 
 import {bindEvidenceUI,date,link,mountEvidenceDrawer} from './components.js?v=2.2';
 import {renderEvidenceModule} from './module-composer.js?v=2.0';

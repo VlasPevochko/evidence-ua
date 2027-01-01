@@ -150,7 +150,8 @@ export const creatineClaims          = [
       downgradeDomains: ["imprecision", "long_term_safety"],
       uncertaintyNotes: [
         "Тривалість багатьох RCT недостатня для висновків про дуже рідкісні або багаторічні harms.",
-        "Не слід автоматично екстраполювати на будь-яку тяжку ниркову патологію."
+        "Не слід автоматично екстраполювати на будь-яку тяжку ниркову патологію.",
+        "Огляд Raihan 2026 (PMID 43050022) показав, що у здорових активних дорослих фільтрацію незалежно від креатиніну виміряло лише одне мале дослідження з великим вибуттям; певність за авторами низька або дуже низька. За рішенням власника від 01.01.2027 рівень «помірний» передано на перегляд рецензенту; до його рішення рівень не змінено."
       ]
     },
     evidenceSummary:
@@ -629,6 +630,33 @@ export const creatineSources           = [
       "Разовий і тривалий прийом кофеїну не є взаємозамінними питаннями."
     ],
     lastChecked: "2026-10-10"
+  },
+
+  {
+    id: "SRC-000124",
+    title:
+      "Creatine supplementation and kidney function in healthy, physically active adults: a systematic review and meta-analysis and the evidence gap in directly measured glomerular filtration",
+    shortCitation: "Raihan FA, Supriyanta A. Int Urol Nephrol. 2026.",
+    year: 2026,
+    journal: "International Urology and Nephrology",
+    publicationType: "systematic_review_meta_analysis",
+    studyDesign: "random-effects meta-analysis of randomized controlled trials (PROSPERO CRD420261470453)",
+    identifiers: {
+      doi: "10.1007/s11255-026-05495-5",
+      pmid: "43050022"
+    },
+    pubmedUrl: "https://pubmed.ncbi.nlm.nih.gov/43050022/",
+    publicationStatus: "online_ahead_of_print",
+    sourceStatus: "active",
+    populationSummary:
+      "12 рандомізованих досліджень (356 учасників), здорові фізично активні дорослі 18–45 років; креатин моногідрат проти плацебо чи контролю.",
+    methodsSummary:
+      "Прочитано анотацію в PubMed. Пошук до 6 серпня 2026 року; фільтрацію окремо розділено за способом вимірювання: за креатиніном чи незалежно від нього.",
+    keyLimitations: [
+      "Фільтрацію незалежно від креатиніну виміряло лише одне мале дослідження з вибуттям 43% учасників; певність автори оцінили як низьку або дуже низьку.",
+      "32 із 46 звітів автори не змогли отримати, тож огляд може бути неповним."
+    ],
+    lastChecked: "2027-01-01"
   }
 ];
 
@@ -955,6 +983,56 @@ export const creatineEvidenceRecords                   = [
     interpretation:
       "Дані не підтримують універсального твердження, що кофеїн скасовує ефект креатину.",
     reviewStatus: "pending"
+  },
+
+  {
+    id: "EVR-000231",
+    sourceId: "SRC-000124",
+    claimId: "CLM-000004",
+    evidenceLayer: "human_outcome",
+    outcome: { name: "Креатинін крові (здорові активні дорослі)" },
+    result: {
+      effectMeasure: "mean_difference",
+      estimate: 12.1,
+      lowerCI: 8.42,
+      upperCI: 15.79,
+      confidenceLevel: 95,
+      unit: "мкмоль/л",
+      summary: "Креатин підвищував креатинін крові приблизно на 0,14 мг/дл; різниці між схемами прийому не виявили (аналіз пошуковий, мала потужність)."
+    },
+    direction: "supports_claim",
+    relevance: "direct",
+    roleForClaim: "supporting",
+    interpretation:
+      "Креатинін росте, а сечовина не змінювалась; узгоджується з тим, що підвищення креатиніну саме собою не означає шкоди нирок.",
+    extractionNotes: ["8 досліджень (11 порівнянь) з 12 включених; анотація PubMed."],
+    reviewStatus: "pending"
+  },
+
+  {
+    id: "EVR-000232",
+    sourceId: "SRC-000124",
+    claimId: "CLM-000003",
+    evidenceLayer: "human_outcome",
+    outcome: { name: "Фільтрація, виміряна незалежно від креатиніну (кліренс ⁵¹Cr-EDTA)" },
+    result: {
+      effectMeasure: "стандартизована різниця середніх",
+      estimate: 0.13,
+      lowerCI: -0.61,
+      upperCI: 0.88,
+      confidenceLevel: 95,
+      summary: "Одне мале дослідження з вибуттям 43%: зміни фільтрації не виявлено."
+    },
+    direction: "neutral",
+    relevance: "direct",
+    roleForClaim: "supporting",
+    interpretation:
+      "Автори пишуть, що дані узгоджуються з відсутністю впливу на нирки у здорових дорослих, але через непрямі дані й низьку певність безпеки для нирок не доводять. Потрібні дослідження з еталонним вимірюванням фільтрації.",
+    extractionNotes: [
+      "Оцінки за креатиніном у 4 порівняннях: SMD −0,68 (−1,50…0,13), I² = 73%; загальну об’єднану оцінку, що змішує методи, автори не інтерпретують.",
+      "Анотація PubMed."
+    ],
+    reviewStatus: "pending"
   }
 ];
 
@@ -1030,7 +1108,7 @@ export const creatineModule                 = {
     {
       id: "sources",
       type: "sources",
-      sourceIds: ["SRC-000001", "SRC-000002", "SRC-000003", "SRC-000004", "SRC-000005", "SRC-000006", "SRC-000007", "SRC-000008", "SRC-000009", "SRC-000010", "SRC-000011"],
+      sourceIds: ["SRC-000001", "SRC-000002", "SRC-000003", "SRC-000004", "SRC-000005", "SRC-000006", "SRC-000007", "SRC-000008", "SRC-000009", "SRC-000010", "SRC-000011", "SRC-000124"],
       title: "Джерела"
     },
     {

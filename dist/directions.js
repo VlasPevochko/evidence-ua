@@ -1,4 +1,4 @@
-import './site-header.js?v=22';
+import './site-header.js?v=23';
 import {findMaterials,materials} from './platform-materials.js?v=111';
 import {materialCard} from './platform-tools.js?v=111';
 import {catalog,findAreas} from './platform-catalog.js?v=103';
